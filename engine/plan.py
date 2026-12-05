@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import CIRC, ENG, RUNS, config, gichul, gid, save_json  # noqa: E402
+from common import CIRC, ENG, ENGINE_VERSION, RUNS, config, gichul, gid, save_json  # noqa: E402
 
 
 def candidates(cfg, n, years, extra_keys, sets_at):
@@ -108,6 +108,34 @@ def pick_slots(cfg, rng, fixed):
     return best, sets, best_bad
 
 
+def ease_numeric_ends(ans, numeric, cap, rng, share=0.27):
+    """수치 선지는 오름차순이라 정답이 ①ㆍ⑤면 오답이 모두 한쪽에 몰린다. 기출 5급 2022~2026 수치 선지의
+    정답은 ①ㆍ⑤가 17/64(27 %)뿐 — 수치 자리의 ①ㆍ⑤를 다른 자리의 ②ㆍ③ㆍ④와 맞바꿔 그 비율에 맞춘다(v0.3).
+    정답 분포는 그대로."""
+    def ok(a):
+        run = 1
+        for i in range(1, len(a)):
+            run = run + 1 if a[i] == a[i - 1] else 1
+            if run > cap:
+                return False
+        return True
+    limit = round(len(numeric) * share)
+    for _ in range(200):
+        ends = [i for i in numeric if ans[i] in (1, 5)]
+        if len(ends) <= limit:
+            break
+        i = rng.choice(ends)
+        cand = [j for j in range(len(ans)) if j not in numeric and ans[j] in (2, 3, 4)]
+        rng.shuffle(cand)
+        for j in cand:
+            b = list(ans)
+            b[i], b[j] = b[j], b[i]
+            if ok(b):
+                ans[:] = b
+                break
+    return ans
+
+
 def gen_answers(N, per, cap, rng, fixed_ans=None):
     for _ in range(20000):
         bag = [i for i in range(1, 6) for _ in range(per)]
@@ -174,6 +202,8 @@ def main():
             fixed[int(k)] = v.strip()
     pick, sets, bad = pick_slots(cfg, rng, fixed)
     ans = gen_answers(N, cfg["정답"]["번호별"], cfg["정답"]["연속_상한"], rng)
+    numeric = [n - 1 for n in range(1, N + 1) if str(pick[n].get("응답 형식", "")).startswith("수치")]
+    ease_numeric_ends(ans, numeric, cfg["정답"]["연속_상한"], rng)
     set_of = {n: s for s in sets for n in s}
     lo, hi = cfg["길이"]["배율"]
     slots = []
@@ -198,7 +228,7 @@ def main():
             "세트": set_of.get(n), "정답": CIRC[ans[n - 1] - 1],
             "자리지시": cfg.get("자리지시", {}).get(str(n), ""),
         })
-    plan = {"이름": a.name, "트랙": a.track, "시험": a.exam, "seed": seed, "문항수": N,
+    plan = {"이름": a.name, "트랙": a.track, "시험": a.exam, "엔진": ENGINE_VERSION, "seed": seed, "문항수": N,
             "세트": sets, "묶음규칙_못채움": bad, "자리": slots}
     run.mkdir(parents=True, exist_ok=True)
     for d in ("draft", "모형", "packets", "점검"):

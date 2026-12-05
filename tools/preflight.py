@@ -16,6 +16,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "engine"))
 from common import CIRC, bogi_dict, config, load_json, options_list, run_dir, 글자수  # noqa: E402
+sys.path.insert(0, str(ROOT / "tools"))
+from lawcmp import diff_lines  # noqa: E402
+
+STRICT = {"v": False}   # 엔진 0.3 이상으로 만든 회차면 v0.3 검사를 [고침]으로, 아니면 [참고]로
+
+
+def lv():
+    return "[고침]" if STRICT["v"] else "[참고]"
 
 LAWHEAD = re.compile(r"(?m)^\s*제(○○|□□|△△|◇◇|00|\d+)조(?:의\d+)?(\([^)\n]*\))?")
 LAWREF = re.compile(r"제(○○|□□|△△|◇◇|00|\d+)조")
@@ -90,10 +98,27 @@ def run_model(run, n, x):
         "import json,runpy,sys\n"
         f"m=runpy.run_path({str(p)!r})\n"
         "o={}\n"
-        "for k in ('답','보기','선지','모든해','오답값'):\n"
-        "    if k in m and callable(m[k]):\n"
-        "        v=m[k]()\n"
-        "        o[k]=list(v) if isinstance(v,(set,tuple)) else v\n"
+        "def J(v):\n"
+        "    return sorted(map(str,v)) if isinstance(v,(set,frozenset)) else (list(v) if isinstance(v,tuple) else v)\n"
+        "def outs():\n"
+        "    r={}\n"
+        "    for k in ('답','보기','선지','모든해'):\n"
+        "        if k in m and callable(m[k]):\n"
+        "            r[k]=J(m[k]())\n"
+        "    return r\n"
+        "o=outs()\n"
+        "if '오답값' in m and callable(m['오답값']):\n"
+        "    o['오답값']=m['오답값']()\n"
+        "C=m.get('조건')\n"
+        "if isinstance(C,dict):\n"
+        "    o['끄기']={}\n"
+        "    for c in list(C):\n"
+        "        old=C[c]; C[c]=False\n"
+        "        try:\n"
+        "            o['끄기'][c]=outs()\n"
+        "        except Exception as e:\n"
+        "            o['끄기'][c]={'오류':str(e)[:80]}\n"
+        "        C[c]=old\n"
         "print(json.dumps(o,ensure_ascii=False,default=str))\n")
     try:
         r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60, cwd=str(run))
@@ -170,10 +195,117 @@ def check_model(run, n, x, out):
             uniq = {json.dumps(s, ensure_ascii=False, sort_keys=True, default=str) for s in sols}
             if len(uniq) != 1:
                 out.append(f"⑦ [고침] 조건을 만족하는 값이 {len(uniq)}가지 — 정답이 하나로 확정되지 않는다: {list(uniq)[:4]}")
+    check_ablation(x, res, out)
+    check_distractors(x, ops, ai, res, out)
     if not any(k in res for k in ("보기", "선지", "답")):
         out.append("⑦ [고침] 모형에 답()ㆍ보기()ㆍ선지() 가운데 하나가 없다")
     else:
         out.append("⑦ 모형 통과" if not any(l.startswith("⑦ [고침]") for l in out) else "")
+
+
+def _same(a, b):
+    return json.dumps(a, ensure_ascii=False, sort_keys=True, default=str) == json.dumps(b, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def check_ablation(x, res, out):
+    """조건 빼보기(v0.3): 모형의 조건 = {이름: True, …}을 하나씩 False로 돌려 답이 바뀌는지 본다.
+    바뀌지 않으면 답에 쓰이지 않는 조건 — 빼거나, 일부러 둔 함정이면 문항의 '함정조건'에 {이름: 까닭}으로 적는다."""
+    base = {k: res[k] for k in ("답", "보기", "선지", "모든해") if k in res}
+    if "끄기" not in res:
+        if x.get("갈래") in ("규칙", "선정", "퀴즈", "셈", "세뒤"):
+            out.append(f"⑦ {lv()} 모형에 조건 = {{…}} 이 없어 조건 빼보기를 못 한다(v0.3)")
+        return
+    trap = x.get("함정조건") or {}
+    for c, r in res["끄기"].items():
+        if "오류" in r:
+            continue
+        if _same(r, base):
+            if c in trap and str(trap[c]).strip():
+                continue
+            out.append(f"⑦ {lv()} 조건 '{c}'를 꺼도 답이 같다 — 답에 쓰이지 않는 조건. 빼거나, 함정이면 '함정조건'에 까닭을 적는다")
+
+
+def check_distractors(x, ops, ai, res, out):
+    """오답 근거(v0.3): 수치ㆍ짝ㆍ대상 선지는 오답마다 어떤 실수에서 나온 값인지 '오답근거'에 적는다.
+    모형에 오답값()이 있으면 그 값이 실제 그 선지와 맞는지 본다."""
+    if (x.get("보기") or "").strip() or ai < 0:
+        return
+    if "답" not in res:
+        return
+    wv = res.get("오답값") or {}
+    why = dict(x.get("오답근거") or {})
+    for c, v in wv.items():          # 모형의 오답값()이 설명 글이면 그것도 근거로 친다
+        if isinstance(v, str) and not why.get(c):
+            why[c] = v
+    miss = [CIRC[i] for i in range(len(ops)) if i != ai and not str(why.get(CIRC[i], "")).strip()]
+    if miss:
+        out.append(f"② {lv()} 오답근거 없음 {''.join(miss)} — 오답마다 어떤 실수(빠뜨린 조건ㆍ잘못 읽은 곳)에서 나오는 값인지 '오답근거'에 적는다(v0.3)")
+    for i, o in enumerate(ops):
+        if i == ai:
+            continue
+        w = str(why.get(CIRC[i], "")).strip()
+        if not w:
+            continue
+        elif re.search(r"옆\s*값|이웃|임의|근처|아무|채움", w):
+            out.append(f"② {lv()} {CIRC[i]} 오답근거 '{w[:30]}' — 실수에서 나온 값이 아니다. 실수 하나로 나오는 값으로 바꾼다")
+    for c, v in wv.items():
+        if isinstance(v, str):
+            continue
+        if c in CIRC and CIRC.index(c) != ai and not matches(v, ops[CIRC.index(c)]):
+            out.append(f"⑦ [고침] 모형의 오답값 {c}={v!r}가 선지 {c} '{ops[CIRC.index(c)][:20]}'와 다르다")
+
+
+def check_steps(x, slot, out):
+    """걸음 수(v0.3): '걸음': {'닻': 정수, '우리': 정수} — 정답을 확정하기까지 거치는 판단의 수(조 잇기ㆍ셈ㆍ경우 하나 = 1).
+    등급 하는 닻 + 1 이하, 중은 닻 − 1 ～ 닻 + 2, 상은 닻 이상이어야 한다."""
+    st = x.get("걸음")
+    if not isinstance(st, dict) or not all(isinstance(st.get(k), (int, float)) for k in ("닻", "우리")):
+        out.append(f"⑨ {lv()} '걸음': {{'닻': 정수, '우리': 정수}} 없음 — 자유 서술은 셀 수 없다(v0.3)")
+        return
+    a, o, g = st["닻"], st["우리"], slot.get("등급")
+    if g == "하" and o > a + 1:
+        out.append(f"⑨ {lv()} 걸음 {o} > 닻 {a} + 1 — 하 자리인데 무겁다(5S2 1번: 체감 3.5, 목표 1.0～2.2)")
+    elif g == "상" and o < a:
+        out.append(f"⑨ {lv()} 걸음 {o} < 닻 {a} — 상 자리인데 가볍다(5S2 36번: 체감 2.0, 목표 3.3～4.6)")
+    elif g not in ("하", "상") and not (a - 1 <= o <= a + 2):
+        out.append(f"⑨ {lv()} 걸음 {o} — 닻 {a}의 −1～+2 밖(5S2 10번: 체감 4.5)")
+
+
+def check_law_source(run, n, x, out):
+    """조문 원문 대조(v0.3): 법령/NN.txt와 줄마다 대 본다. 허용된 형식 손질(법 이름ㆍ조 기호ㆍ항호 번호ㆍ'「법」 제N조에 따른')
+    밖의 차이는 '조문손질': [{'지문': 바꾼 문장, '원문': 원래 문장, '까닭': …}]에 적어야 한다."""
+    if x.get("갈래") not in ("법조", "법적"):
+        return
+    p = run / "법령" / f"{n:02d}.txt"
+    if not p.exists():
+        out.append(f"④ {lv()} 법령/{n:02d}.txt 없음 — 원문 대조를 못 한다")
+        return
+    src = p.read_text(encoding="utf-8")
+    law = re.split(r"\[상자:<상황>\]|<상황>", x.get("지문") or "")[0]
+    allow = [c.get("지문", "") for c in (x.get("조문손질") or []) if isinstance(c, dict)]
+    for b in diff_lines(law, src, allow):
+        out.append(f"④ {lv()} 원문과 다른 조문: '{b[:60]}…' — 허용된 손질이 아니면 원문대로, 꼭 바꿔야 하면 '조문손질'에 적는다")
+    have = set(re.findall(r"(?m)^제(\d+)조", src))
+    body = re.sub(r"「[^」]*」\s*제\d+조", "", re.sub(r"(?m)^#.*$", "", src))
+    refs = set(re.findall(r"제(\d+)조", body)) - have
+    if refs:
+        out.append(f"④ [참고] 원문이 가리키는 제{'ㆍ'.join(sorted(refs, key=int))}조가 법령 파일에 없다 — 받아 와서 뜻이 달라지지 않는지 본다(5S2 01: 제5조를 못 받아 조건을 뺌)")
+
+
+def check_sources(x, out):
+    """사실 출처(v0.3): 텍스트ㆍ세트 지문은 출처마다 원문 문장 '인용'을 붙인다(요약 도구의 말은 원문이 아니다).
+    언론 기사는 사전ㆍ논문을 찾지 못했을 때만."""
+    if x.get("갈래") not in ("텍스트", "세앞"):
+        return
+    src = x.get("출처") or []
+    if not src:
+        out.append(f"④ {lv()} 출처 없음")
+        return
+    for s in src:
+        if not s.get("인용"):
+            out.append(f"④ {lv()} 출처 '{str(s.get('자료', ''))[:20]}'에 원문 인용 없음 — 지문의 사실마다 원문 문장을 그대로 옮긴다(v0.3)")
+        if re.search(r"news|article|asiae|chosun|joongang|donga|hani|khan|yna|newsis|news1", s.get("url", "")):
+            out.append(f"④ [참고] 출처 '{str(s.get('자료', ''))[:20]}'가 언론 기사 — 사전ㆍ논문(RISSㆍDBpia)으로 다시 확인")
 
 
 def check_item(run, plan_slot, cfg, x):
@@ -231,6 +363,9 @@ def check_item(run, plan_slot, cfg, x):
         if not x.get("출처"):
             out.append("④ [고침] 법조문 출처(법령ㆍ조ㆍ주소) 없음")
     check_style(x, cfg, out)
+    check_steps(x, plan_slot, out)
+    check_law_source(run, n, x, out)
+    check_sources(x, out)
     L = 글자수(x.get("지문"))
     lo, hi = plan_slot["길이"]["목표"]
     if hi and L < lo:
@@ -291,6 +426,7 @@ def main():
     a = ap.parse_args()
     run = run_dir(a.run)
     plan = load_json(run / "plan.json")
+    STRICT["v"] = str(plan.get("엔진", "0.2")) >= "0.3"
     cfg = config(plan["트랙"])
     slots = {s["번호"]: s for s in plan["자리"]}
     items = {}

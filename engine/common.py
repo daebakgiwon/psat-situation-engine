@@ -5,6 +5,8 @@ tools/make_refs.py 가 refs/기출.jsonl 로 펴 두고, 모든 도구는 그것
 """
 import json
 import re
+
+ENGINE_VERSION = "0.3"
 from pathlib import Path
 
 ENG = Path(__file__).resolve().parent
@@ -130,19 +132,24 @@ def render_item(x, num=None, set_text=None, show_answer=False):
             b = "\n".join(f"{k}. {v}" for k, v in b.items())
         lines += ["", "<보 기>", b.strip()]
     lines += [""]
-    if x.get("선지 머리"):
-        lines.append(f"   {x['선지 머리']}")
     sel = x["선지"]
     if isinstance(sel, list):
         sel = "\n".join(f"{CIRC[i]} {s}" for i, s in enumerate(sel))
+    head = (x.get("선지 머리") or "").strip()
+    if head:
+        first = sel.strip().splitlines()[0] if sel.strip() else ""
+        if re.sub(r"\s", "", first) == re.sub(r"\s", "", head):      # 기출 데이터는 선지 글에 머리가 이미 들어 있다(v0.3)
+            sel = sel.strip().split("\n", 1)[1] if "\n" in sel.strip() else ""
+        lines.append(f"   {head}")
     lines.append(sel.strip())
     if show_answer:
         lines += ["", f"정답: {x['정답']}"]
     return "\n".join(lines) + "\n"
 
 
-def set_text_of(row):
-    """기출 세트 문항이면 세트 지문."""
+def set_text_of(row, single=False):
+    """기출 세트 문항이면 세트 지문. single=True면 한 문항만 내므로 [문 ~] 범위를 뺀다(v0.3)."""
     if row.get("세트 지문"):
-        return f"※ 다음 글을 읽고 물음에 답하시오. [문 {row['세트 범위']}]\n\n{row['세트 지문']}"
+        rng = "" if single else f" [문 {row['세트 범위']}]"
+        return f"※ 다음 글을 읽고 물음에 답하시오.{rng}\n\n{row['세트 지문']}"
     return None

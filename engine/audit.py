@@ -2,8 +2,10 @@
 """블라인드 점검 — 우리 문항과 그 자리 닻(기출)을 섞어 정답 없이 풀린다. 난도는 닻과 나란히 잰다.
 
 python3 engine/audit.py make 5S1 b1 1 2 3 4 5 [--dir draft]
-    → runs/5S1/audit/b1/q/*.txt(우리 + 닻 섞음, 이름으로 가릴 수 없음), key.json, 지시_A.md, 지시_B.md
-    풀이자 둘(서로 다른 에이전트)에게 지시_A.mdㆍ지시_B.md 를 준다.
+    → runs/5S1/audit/b1/q/*.txt(우리 + 닻 섞음, 이름으로 가릴 수 없음), key.json, 지시_{A,B,C}{1,2}.md
+    몫마다 에이전트 하나, 몫마다 답 폴더 ans_<몫>/ 따로(v0.3). AㆍB는 강한 풀이자(시간ㆍ난도ㆍ애매),
+    C는 약한 모델(Haiku)로 도구 없이 수험생처럼 푼다 — 강한 풀이자는 기출도 다 맞혀 정답률을 못 재므로,
+    C의 정답률을 닻과 견주어 정답률 대용으로 쓴다.
 python3 engine/audit.py sum 5S1 b1
     → runs/5S1/점검/b1.md ㆍ b1.json: 정답 일치, 확신, 애매, 체감 난도(우리/닻/목표), 풀이 시간, 고칠 것
 """
@@ -43,7 +45,7 @@ def make(name, tag, nums, src):
         units.append(("우리", n, our_text(x, n), x["정답"]))
         a = G[plan[n]["닻"]]
         if a["문항 ID"] not in [u[1] for u in units]:
-            units.append(("닻", a["문항 ID"], render_item(a, num=n, set_text=set_text_of(a)), a["정답"]))
+            units.append(("닻", a["문항 ID"], render_item(a, num=n, set_text=set_text_of(a, single=True)), a["정답"]))
     rng.shuffle(units)
     key = {}
     for i, (kind, who, text, ans) in enumerate(units, 1):
@@ -55,14 +57,28 @@ def make(name, tag, nums, src):
             text = re.sub(r"(?m)^\d+\. ", f"[{fn}] ", text, count=1)
         (pack / "q" / f"{fn}.txt").write_text(text, encoding="utf-8")
         key[fn] = {"종류": kind, "번호": who, "정답": ans}
-    save_json(pack / "key.json", key)
+    (run / "점검" / "keys").mkdir(parents=True, exist_ok=True)
+    save_json(run / "점검" / "keys" / f"{tag}.json", key)     # 풀이자가 볼 수 없게 묶음 밖에 둔다(v0.3)
     base = (ENG / "지시/초안점검.md").read_text(encoding="utf-8")
-    for who in "AB":
-        (pack / f"ans_{who}").mkdir(exist_ok=True)
-        t = base.replace("{PACK}", str(pack)).replace("{ANS}", f"ans_{who}")
-        t += f"\n\n너는 풀이자 {who}다. 답은 `{pack}/ans_{who}/`에만 저장하고 다른 풀이자의 폴더와 key.json 은 열지 않는다. 파일 이름은 문항 파일과 같게(Q01.json …).\n"
-        (pack / f"지시_{who}.md").write_text(t, encoding="utf-8")
-    print(f"{pack} — 문항 {len(units)}(우리 {len(nums)}) → 풀이자 둘에게 지시_A.mdㆍ지시_B.md")
+    qs = sorted(key)
+    half = (len(qs) + 1) // 2
+    parts = [(1, qs[:half]), (2, qs[half:])]
+    weak = ("\n\n## 풀이자 C — 수험생 흉내(v0.3)\n"
+            "너는 시험장의 수험생이다. 코드ㆍ스크립트ㆍ계산기 도구를 쓰지 않고 머리와 손 계산으로만 푼다. "
+            "문항마다 실제 시험처럼 2분 남짓 안에 답을 정하고, 오래 붙잡지 않는다. 확신이 없어도 답은 하나 고른다. "
+            "`풀이초`는 네가 실제로 쓴 생각의 양을 시험 시간으로 어림한 값이다.\n")
+    for who in "ABC":
+        for k, qq in parts:
+            d = pack / f"ans_{who}{k}"
+            d.mkdir(exist_ok=True)
+            t = base.replace("{PACK}", str(pack)).replace("{ANS}", f"ans_{who}{k}")
+            if who == "C":
+                t += weak
+            t += (f"\n\n너는 풀이자 {who}{k}다. 네 몫은 {qq[0]}~{qq[-1]}({len(qq)}문항)이고 다른 문항은 열지 않는다. "
+                  f"답은 `{d}/`에만 저장하고(이 폴더에는 너만 쓴다) 다른 ans_ 폴더와 key.json 은 열지 않는다. "
+                  "파일 이름은 문항 파일과 같게(Q01.json …).\n")
+            (pack / f"지시_{who}{k}.md").write_text(t, encoding="utf-8")
+    print(f"{pack} — 문항 {len(units)}(우리 {len(nums)}) → 풀이자 6몫: 지시_A1ㆍA2ㆍB1ㆍB2(강한 풀이자 둘), 지시_C1ㆍC2(약한 모델, 수험생 흉내)")
 
 
 def num(v, d=None):
@@ -78,10 +94,11 @@ def summarize(name, tag):
     cfg = config(plan_all["트랙"])
     plan = {s["번호"]: s for s in plan_all["자리"]}
     pack = run / "audit" / tag
-    key = load_json(pack / "key.json")
-    ans = {w: {} for w in "AB"}
-    for w in "AB":
-        for p in (pack / f"ans_{w}").glob("Q*.json"):
+    kp = run / "점검" / "keys" / f"{tag}.json"
+    key = load_json(kp if kp.exists() else pack / "key.json")
+    ans = {w: {} for w in "ABC"}
+    for w in "ABC":
+        for p in sorted(pack.glob(f"ans_{w}*/Q*.json")):
             try:
                 ans[w][p.stem] = load_json(p)
             except json.JSONDecodeError:
@@ -95,7 +112,7 @@ def summarize(name, tag):
             ts = [num(ans[w].get(fn, {}).get("풀이초")) for w in "AB"]
             ts = [t for t in ts if t is not None]
             anchor_t[k["번호"]] = sum(ts) / len(ts) if ts else None
-    rows, out = [], []
+    rows, out, rows_c = [], [], []
     for fn, k in sorted(key.items(), key=lambda kv: (isinstance(kv[1]["번호"], str), str(kv[1]["번호"]).zfill(3))):
         if k["종류"] != "우리":
             continue
@@ -122,6 +139,9 @@ def summarize(name, tag):
         mt = sum(secs) / len(secs) if secs else None
         if mt is not None and at and mt < at * 0.6 and d is not None and ad is not None and d < ad - 0.4:
             fix.append(f"[닻보다 얕음] 풀이 {mt:.0f}초 vs 닻 {at:.0f}초, 난도 {d:.1f} vs {ad:.1f} (v0.2)")
+        jc = ans["C"].get(fn)
+        if jc is not None:
+            rows_c.append((fn, n, jc.get("답") == k["정답"]))
         for j in js:
             if j.get("걸림"):
                 fix.append("[걸림] " + j["걸림"])
@@ -135,7 +155,21 @@ def summarize(name, tag):
     tot = f"풀이 시간 합: 우리 {T_our:.0f}초 / 닻 {T_anc:.0f}초 ({T_our / T_anc:.0%})" if T_anc else ""
     if T_anc and T_our < T_anc * 0.9:
         tot += " — [회차 얕음] 닻의 90 % 아래(v0.2). 풀이자는 기출도 거의 다 맞히므로 정답률 대신 시간ㆍ걸음으로 본다"
-    md = [f"# 블라인드 {tag} — {plan_all['시험']}", "", tot, "",
+    cl = ""
+    if ans["C"]:
+        ok_o = [ok for _, _, ok in rows_c]
+        ok_a = [ans["C"][fn].get("답") == k["정답"] for fn, k in key.items() if k["종류"] == "닻" and fn in ans["C"]]
+        if ok_o and ok_a:
+            po, pa = sum(ok_o) / len(ok_o), sum(ok_a) / len(ok_a)
+            cl = (f"약한 풀이자 C 정답률: 우리 {po:.0%}({sum(ok_o)}/{len(ok_o)}) / 닻 {pa:.0%}({sum(ok_a)}/{len(ok_a)})"
+                  f" — C가 틀린 우리 문항 {[n for _, n, ok in rows_c if not ok]}")
+            if po >= 0.95 and pa >= 0.95:
+                cl += " [변별 없음] C도 기출을 거의 다 맞힌다 — 정답률 대용으로 못 쓴다(5S2: Haiku 80/80)"
+            elif po > pa + 0.1:
+                cl += " [회차 쉬움] 닻보다 10 %p 넘게 잘 맞힘"
+            elif po < pa - 0.15:
+                cl += " [회차 어려움] 닻보다 15 %p 넘게 못 맞힘"
+    md = [f"# 블라인드 {tag} — {plan_all['시험']}", "", tot, "", cl, "",
           "| 번호 | 갈래 | 정답 | 풀이자 답 | 확신 | 난도 우리/닻/목표 | 풀이초 | 고칠 것 |", "|---|---|---|---|---|---|---|---|"] + out
     (run / "점검").mkdir(exist_ok=True)
     (run / "점검" / f"{tag}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
