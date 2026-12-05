@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import load_item, load_json, render_item, run_dir  # noqa: E402
+from common import load_item, load_json, render_item, run_dir, 글자수  # noqa: E402
 
 
 def main():
@@ -47,7 +47,7 @@ def main():
         sol.append("")
         rows.append({"번호": n, "갈래": s["갈래"], "배점": s["배점"], "등급": s["등급"], "닻": s["닻"], "소재": x.get("소재"),
                      "분야": x.get("분야"), "발문": x["발문"], "세트 지문": x.get("세트지문") or "", "지문": x.get("지문") or "",
-                     "보기": x.get("보기") or "", "선지": x["선지"], "정답": x["정답"], "지문 글자수": len(x.get("지문") or ""),
+                     "보기": x.get("보기") or "", "선지": x["선지"], "정답": x["정답"], "지문 글자수": 글자수(x.get("지문")),
                      "해설": json.dumps(x.get("해설"), ensure_ascii=False), "출처": json.dumps(x.get("출처"), ensure_ascii=False)})
     (out / "문제지.txt").write_text("\n".join(paper), encoding="utf-8")
     (out / "해설.md").write_text("\n".join(sol), encoding="utf-8")

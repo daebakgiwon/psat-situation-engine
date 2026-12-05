@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "engine"))
-from common import CIRC, bogi_dict, config, load_json, options_list, run_dir  # noqa: E402
+from common import CIRC, bogi_dict, config, load_json, options_list, run_dir, 글자수  # noqa: E402
 
 LAWHEAD = re.compile(r"(?m)^\s*제(○○|□□|△△|◇◇|00|\d+)조(?:의\d+)?(\([^)\n]*\))?")
 LAWREF = re.compile(r"제(○○|□□|△△|◇◇|00|\d+)조")
@@ -231,13 +231,15 @@ def check_item(run, plan_slot, cfg, x):
         if not x.get("출처"):
             out.append("④ [고침] 법조문 출처(법령ㆍ조ㆍ주소) 없음")
     check_style(x, cfg, out)
-    L = len(x.get("지문") or "")
+    L = 글자수(x.get("지문"))
     lo, hi = plan_slot["길이"]["목표"]
-    if hi and not (lo <= L <= hi):
-        out.append(f"⑥ [참고] 지문 {L}자 — 목표 {lo}~{hi}자(닻 {plan_slot['길이']['닻']}자)")
+    if hi and L < lo:
+        out.append(f"⑥ [고침] 지문 {L}자가 목표보다 짧다 — 목표 {lo}~{hi}자(닻 {plan_slot['길이']['닻']}자, 공백 뺀 수). 5S1에서 짧은 지문이 쉬운 문항으로 이어짐")
+    elif hi and L > hi:
+        out.append(f"⑥ [참고] 지문 {L}자 — 목표 {lo}~{hi}자(닻 {plan_slot['길이']['닻']}자, 공백 뺀 수)")
     if plan_slot["길이"].get("세트지문_목표") and x.get("세트지문"):
         a, b = plan_slot["길이"]["세트지문_목표"]
-        Ls = len(x["세트지문"])
+        Ls = 글자수(x["세트지문"])
         if not (a <= Ls <= b):
             out.append(f"⑥ [참고] 세트 지문 {Ls}자 — 목표 {a}~{b}자")
     check_model(run, n, x, out)
@@ -265,10 +267,19 @@ def round_checks(run, plan, cfg, items):
             out.append(f"⑧ [고침] 같은 법령 '{k}'을 {v}번 씀")
     sets = plan.get("세트") or []
     if len(sets) == 2 and all(all(n in items for n in s) for s in sets):
-        tot = [len(items[s[0]].get("세트지문") or "") + len(items[s[1]].get("지문") or "") for s in sets]
+        tot = [글자수(items[s[0]].get("세트지문")) + 글자수(items[s[1]].get("지문")) for s in sets]
         r = max(tot) / max(1, min(tot))
         if r < 1.1:
             out.append(f"⑥ [참고] 두 세트 길이 {tot} — 한쪽이 길면 다른 쪽을 짧게 [회의록](기출 2024ㆍ2026 1.15ㆍ1.45)")
+    if len(items) == plan["문항수"]:
+        ours = sum(글자수(x.get("지문")) + 글자수(x.get("세트지문")) for x in items.values())
+        anc = sum((s["길이"]["닻"] or 0) + (s["길이"].get("세트지문_닻") or 0 if s.get("세트") and s["번호"] == s["세트"][0] else 0) for s in plan["자리"])
+        if anc and ours < anc * 0.92:
+            out.append(f"⑥ [고침] 회차 지문 합 {ours}자 — 닻 합 {anc}자의 {ours / anc:.0%}. 92 % 아래면 회차 전체가 얕아진다")
+    fr = Counter(x.get("틀") for x in items.values() if x.get("틀"))
+    for k, v in fr.items():
+        if v > 3:
+            out.append(f"⑧ [고침] 같은 틀 '{k}' {v}문항 — 상한 3 (5S1: 요금ㆍ포인트 셈 6문항)")
     return out
 
 

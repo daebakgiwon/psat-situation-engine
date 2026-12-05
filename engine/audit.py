@@ -86,12 +86,15 @@ def summarize(name, tag):
                 ans[w][p.stem] = load_json(p)
             except json.JSONDecodeError:
                 print(f"  ({w} {p.name} 읽지 못함)")
-    anchor_d = {}
+    anchor_d, anchor_t = {}, {}
     for fn, k in key.items():
         if k["종류"] == "닻":
             ds = [num(ans[w].get(fn, {}).get("난도")) for w in "AB"]
             ds = [d for d in ds if d is not None]
             anchor_d[k["번호"]] = sum(ds) / len(ds) if ds else None
+            ts = [num(ans[w].get(fn, {}).get("풀이초")) for w in "AB"]
+            ts = [t for t in ts if t is not None]
+            anchor_t[k["번호"]] = sum(ts) / len(ts) if ts else None
     rows, out = [], []
     for fn, k in sorted(key.items(), key=lambda kv: (isinstance(kv[1]["번호"], str), str(kv[1]["번호"]).zfill(3))):
         if k["종류"] != "우리":
@@ -115,6 +118,10 @@ def summarize(name, tag):
             fix.append(f"[난도 밖] {d:.1f} (목표 {lo}~{hi})")
         if d is not None and ad is not None and d - ad > cfg["난도"]["닻대비_상한"]:
             fix.append(f"[닻보다 어려움] {d:.1f} vs 닻 {ad:.1f}")
+        at = anchor_t.get(s["닻"])
+        mt = sum(secs) / len(secs) if secs else None
+        if mt is not None and at and mt < at * 0.6 and d is not None and ad is not None and d < ad - 0.4:
+            fix.append(f"[닻보다 얕음] 풀이 {mt:.0f}초 vs 닻 {at:.0f}초, 난도 {d:.1f} vs {ad:.1f} (v0.2)")
         for j in js:
             if j.get("걸림"):
                 fix.append("[걸림] " + j["걸림"])
@@ -123,7 +130,12 @@ def summarize(name, tag):
         out.append(f"| {n} | {s['갈래']} | {k['정답']} | {', '.join(str(j.get('답')) for j in js)} | {conf} | "
                    f"{'' if d is None else f'{d:.1f}'} / {'' if ad is None else f'{ad:.1f}'} / {lo}~{hi} | "
                    f"{'' if not secs else round(sum(secs) / len(secs))} | {'<br>'.join(fix) or '—'} |")
-    md = [f"# 블라인드 {tag} — {plan_all['시험']}", "",
+    T_our = sum(sum(r["풀이초"]) / len(r["풀이초"]) for r in rows if r["풀이초"])
+    T_anc = sum(v for v in anchor_t.values() if v)
+    tot = f"풀이 시간 합: 우리 {T_our:.0f}초 / 닻 {T_anc:.0f}초 ({T_our / T_anc:.0%})" if T_anc else ""
+    if T_anc and T_our < T_anc * 0.9:
+        tot += " — [회차 얕음] 닻의 90 % 아래(v0.2). 풀이자는 기출도 거의 다 맞히므로 정답률 대신 시간ㆍ걸음으로 본다"
+    md = [f"# 블라인드 {tag} — {plan_all['시험']}", "", tot, "",
           "| 번호 | 갈래 | 정답 | 풀이자 답 | 확신 | 난도 우리/닻/목표 | 풀이초 | 고칠 것 |", "|---|---|---|---|---|---|---|---|"] + out
     (run / "점검").mkdir(exist_ok=True)
     (run / "점검" / f"{tag}.md").write_text("\n".join(md) + "\n", encoding="utf-8")

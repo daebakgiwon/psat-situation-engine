@@ -15,6 +15,11 @@ CIRC = "①②③④⑤"
 TRACKS = ("5급", "7급")
 
 
+def 글자수(s):
+    """기출 데이터의 '지문 글자수'와 같은 셈: 공백ㆍ줄바꿈을 뺀 글자 수."""
+    return len(re.sub(r"\s", "", s or ""))
+
+
 def load_json(p):
     with open(p, encoding="utf-8") as f:
         return json.load(f)
