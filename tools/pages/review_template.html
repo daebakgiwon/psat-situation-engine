@@ -1,0 +1,798 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<style>
+/* Layout: 왼쪽 문항 번호판 · 가운데 시험지 한 장(명조 본문) · 오른쪽 빨간펜 의견란 / '한눈에 보기'는 회차 전체 표 */
+:root {
+  --bg: #ECEEF1;
+  --sheet: #FFFFFF;
+  --ink: #1A1D21;
+  --muted: #5B6470;
+  --rule: #D3D8DE;
+  --chip: #F2F4F6;
+  --pen: #C0262D;
+  --pen-soft: #FBE8E8;
+  --ok: #1D7A4C;
+  --ok-soft: #E2F1E8;
+  --warn: #8A5A00;
+  --warn-soft: #FBF0D9;
+  --ins: #DDF1E3;
+  --ins-ink: #14532D;
+  --del: #FBE1E1;
+  --del-ink: #8A1C1C;
+  --focus: #2F5BD3;
+  --bar: #9AA3AE;
+  --shadow: 0 1px 2px rgba(20, 28, 40, .06), 0 6px 24px rgba(20, 28, 40, .06);
+  --serif: "Nanum Myeongjo", "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --sheet: #1A1D22; --ink: #E6E8EB; --muted: #9AA3AE; --rule: #2F343B; --chip: #24282E;
+    --pen: #FF6F6A; --pen-soft: #3A1E20; --ok: #5DC892; --ok-soft: #173023; --warn: #E8B85C; --warn-soft: #3A2E14;
+    --ins: #173622; --ins-ink: #A9E4BC; --del: #3E1B1C; --del-ink: #F4B3B3; --focus: #8EAEFF; --bar: #5B6470;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --sheet: #1A1D22; --ink: #E6E8EB; --muted: #9AA3AE; --rule: #2F343B; --chip: #24282E;
+  --pen: #FF6F6A; --pen-soft: #3A1E20; --ok: #5DC892; --ok-soft: #173023; --warn: #E8B85C; --warn-soft: #3A2E14;
+  --ins: #173622; --ins-ink: #A9E4BC; --del: #3E1B1C; --del-ink: #F4B3B3; --focus: #8EAEFF; --bar: #5B6470;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sheet); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--sheet); border-bottom: 1px solid var(--rule); }
+.top-in { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.brand small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.progress { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.progress b { color: var(--ink); font-weight: 600; }
+.nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--rule); background: var(--sheet); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+
+/* layout */
+.layout { max-width: 1400px; margin: 0 auto; display: grid; gap: 24px; grid-template-columns: 188px minmax(0, 1fr) 340px; align-items: start;
+  padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.rail, .note { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 68px); }
+.rail { display: grid; gap: 14px; }
+.grid40 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.qbtn { position: relative; height: 36px; border-radius: 8px; border: 1px solid var(--rule); background: var(--sheet); cursor: pointer;
+  font-variant-numeric: tabular-nums; font-weight: 500; }
+.qbtn:hover { border-color: var(--muted); }
+.qbtn[aria-current="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.qbtn[data-st="fix"] { border-color: var(--pen); color: var(--pen); }
+.qbtn[data-st="done"] { border-color: var(--ok); color: var(--ok); }
+.qbtn[aria-current="true"][data-st] { color: var(--sheet); }
+.qbtn[data-rev="1"]::before { content: ""; position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 2px; background: currentColor; opacity: .55; }
+.qbtn[data-note="1"]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pen); }
+.legend { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pen); display: inline-block; margin: 0 3px; }
+
+/* sheet */
+.paper { min-width: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; box-shadow: var(--shadow); }
+.qhead { display: grid; gap: 8px; padding: 22px 28px 0; }
+.qhead .meta { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.bad { background: var(--pen-soft); color: var(--pen); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.new { background: var(--ink); color: var(--sheet); }
+.chip.stage { border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font-weight: 500; }
+.tabs { display: flex; gap: 2px; padding: 14px 28px 0; border-bottom: 1px solid var(--rule); overflow-x: auto; }
+.tab { border: 0; background: none; padding: 9px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.view { padding: 24px 28px 32px; }
+
+.exam { font-family: var(--serif); font-size: 16.5px; line-height: 1.85; color: var(--ink); max-width: 44em; }
+.stem { font-weight: 700; margin: 0 0 16px; text-wrap: pretty; }
+.stem .no { font-weight: 800; margin-right: .35em; }
+.stem .pts { font-weight: 400; color: var(--muted); font-family: var(--sans); font-size: 13px; margin-left: .4em; white-space: nowrap; }
+.setlead { font-family: var(--sans); font-size: 13px; color: var(--muted); margin: -8px 0 14px; }
+.passage { border: 1px solid var(--rule); padding: 16px 18px; }
+.passage p { margin: 0; text-indent: 1em; text-align: justify; word-break: keep-all; overflow-wrap: anywhere; }
+.passage p.sp { text-indent: -1.9em; padding-left: 1.9em; margin-top: 4px; }
+.passage p.sp b { font-weight: 700; }
+.passage p.cond { text-indent: -1.1em; padding-left: 1.1em; margin-top: 2px; }
+.passage .plabel { text-align: center; margin: 10px 0 4px; font-weight: 700; }
+.passage .plabel:first-child { margin-top: 0; }
+.ownbox { margin-top: 18px; }
+.ownlabel { font-family: var(--sans); font-size: 12px; color: var(--muted); margin: 18px 0 6px; font-weight: 600; letter-spacing: .02em; }
+.tblwrap { overflow-x: auto; margin: 10px 0; }
+.ptable { border-collapse: collapse; font-size: 14.5px; line-height: 1.5; min-width: 100%; }
+.ptable td { border: 1px solid var(--ink); padding: 5px 9px; text-align: center; word-break: keep-all; }
+.mk { font-family: var(--serif); }
+.ul { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.blank { display: inline-block; min-width: 3.2em; text-align: center; border: 1px solid currentColor; padding: 0 .4em; line-height: 1.4; margin: 0 2px; text-indent: 0; }
+.blank.wide { min-width: 7em; }
+.box { position: relative; border: 1px solid var(--ink); padding: 22px 18px 12px; margin: 26px 0 6px; }
+.box .boxlabel { position: absolute; top: -.85em; left: 50%; transform: translateX(-50%); background: var(--sheet); padding: 0 .6em; font-weight: 700; letter-spacing: .3em; }
+.box p { margin: 0 0 6px; text-indent: -1.6em; padding-left: 1.6em; word-break: keep-all; overflow-wrap: anywhere; }
+.opts { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 6px; }
+.opts li { display: grid; grid-template-columns: 1.7em minmax(0, 1fr); word-break: keep-all; overflow-wrap: anywhere; }
+
+/* diff */
+.legend-d { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.diff { font-family: var(--serif); font-size: 15.5px; line-height: 1.9; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; max-width: 46em; }
+.diff ins { background: var(--ins); color: var(--ins-ink); text-decoration: none; border-radius: 2px; }
+.diff del { background: var(--del); color: var(--del-ink); text-decoration: line-through; text-decoration-thickness: 1px; border-radius: 2px; }
+.empty { color: var(--muted); max-width: 40em; margin: 0; }
+.sub { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--muted); margin: 26px 0 8px; }
+.sub:first-child { margin-top: 0; }
+.changes { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 46em; }
+details.facts { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; max-width: 46em; }
+details.facts summary { cursor: pointer; font-weight: 600; }
+.fact { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 10px 0; border-bottom: 1px dashed var(--rule); }
+.fact:last-child { border-bottom: 0; }
+.fact .fv { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); height: fit-content; white-space: nowrap; }
+.fact .fv.y { background: var(--ok-soft); color: var(--ok); }
+.fact .fv.m { background: var(--pen-soft); color: var(--pen); }
+.fact .fi { font-weight: 500; }
+.fact .fb, .fact .fs { grid-column: 2; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.fact a { color: var(--focus); }
+
+/* key */
+.answer { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.answer .big { font-family: var(--serif); font-size: 34px; font-weight: 800; line-height: 1; }
+.verdicts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 46em; }
+.h2form { max-width: 46em; display: grid; gap: 14px; }
+.h2title { font-family: var(--serif); font-size: 19px; font-weight: 700; display: flex; gap: 12px; align-items: baseline; }
+.h2n { font-size: 24px; }
+.h2tab { border-collapse: collapse; width: 100%; font-size: 14px; }
+.h2tab th, .h2tab td { border: 1px solid var(--line, #ccc); padding: 6px 8px; text-align: center; }
+.h2tab th { background: var(--chip); font-weight: 600; }
+.h2note { background: var(--chip); border-radius: 6px; padding: 10px 14px; }
+.h2note p { margin: 6px 0 0; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
+.h2cap, .h2cap2 { font-weight: 700; font-size: 14px; }
+.h2v { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.h2v p { margin: 0; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.h2o { font-family: var(--serif); }
+.h2d { padding-left: 1.2em; }
+.h2l { padding-left: 1.2em; color: var(--muted); font-size: 13px; }
+.verdicts li { display: grid; grid-template-columns: 2.2em 1.8em minmax(0, 1fr); gap: 2px 6px; align-items: start; }
+.verdicts .lab { font-family: var(--serif); font-weight: 700; font-size: 16px; }
+.verdicts .vv { font-weight: 600; text-align: center; border-radius: 4px; }
+.verdicts .vv.o { color: var(--ok); }
+.verdicts .vv.x { color: var(--pen); }
+.verdicts .vo { font-family: var(--serif); color: var(--muted); font-size: 14px; word-break: keep-all; overflow-wrap: anywhere; }
+.verdicts .vd { grid-column: 3; word-break: keep-all; overflow-wrap: anywhere; }
+.verdicts li.hit { background: var(--chip); border-radius: 6px; padding: 6px 4px; margin: -6px -4px; }
+.notes p { margin: 0 0 10px; max-width: 46em; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* note panel */
+.note { display: grid; gap: 12px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.note h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; text-wrap: balance; }
+.note h2 .pen { color: var(--pen); }
+.seg { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { flex: 1; border: 0; background: none; padding: 7px 4px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"][data-v="none"] { background: var(--chip); color: var(--ink); font-weight: 600; }
+.seg button[aria-pressed="true"][data-v="fix"] { background: var(--pen-soft); color: var(--pen); font-weight: 600; }
+.seg button[aria-pressed="true"][data-v="done"] { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+textarea { width: 100%; min-height: 260px; resize: vertical; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; font: 14px/1.6 var(--sans);
+  background: var(--sheet); color: var(--ink); }
+textarea:focus { outline: 2px solid var(--pen); outline-offset: -1px; border-color: transparent; }
+.savebar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.savebar .err { color: var(--pen); }
+.reply { border-left: 3px solid var(--ok); background: var(--ok-soft); color: var(--ink); border-radius: 0 8px 8px 0; padding: 10px 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply b { color: var(--ok); font-weight: 600; display: block; margin-bottom: 2px; }
+.hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+.linkbtn { border: 0; background: none; color: var(--focus); cursor: pointer; padding: 0; font-size: 12.5px; }
+
+.quote { position: fixed; z-index: 20; background: var(--pen); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0,0,0,.2); cursor: pointer; }
+
+/* overview */
+.ov { max-width: 1400px; margin: 0 auto; display: grid; gap: 20px;
+  padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.ov h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+.ov .lead { margin: 4px 0 0; color: var(--muted); max-width: 60em; }
+.panels { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); }
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; min-width: 0; display: grid; gap: 10px; align-content: start; }
+.panel h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.kt { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.kt th { white-space: nowrap; text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 0 6px 4px 0; }
+.kt td { padding: 3px 6px 3px 0; vertical-align: middle; }
+.kt td.num { text-align: right; width: 3.2em; }
+.kt .bars { display: grid; gap: 2px; width: 100%; min-width: 60px; }
+.kt .b1, .kt .b2 { height: 6px; border-radius: 3px; }
+.kt .b1 { background: var(--ink); }
+.kt .b2 { background: var(--bar); opacity: .7; }
+.kt tr.diffy td:first-child { color: var(--warn); font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; }
+.keys .k { display: grid; gap: 4px; justify-items: center; font-variant-numeric: tabular-nums; }
+.keys .col { width: 100%; max-width: 38px; background: var(--ink); border-radius: 4px 4px 0 0; }
+.keys .lab { font-family: var(--serif); font-weight: 700; font-size: 16px; }
+.keys .cnt { font-size: 12px; color: var(--muted); }
+.kv { display: flex; flex-wrap: wrap; gap: 6px; }
+.small { font-size: 12.5px; color: var(--muted); margin: 0; }
+.tablewrap { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
+.qt { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 920px; }
+.qt th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; position: sticky; top: 0; background: var(--sheet); }
+.qt td { padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.qt tr:last-child td { border-bottom: 0; }
+.qt tbody tr { cursor: pointer; }
+.qt tbody tr:hover td { background: var(--chip); }
+.qt .n { font-weight: 600; width: 3em; }
+.qt .tp { font-weight: 500; }
+.qt .lv { letter-spacing: -.05em; color: var(--muted); white-space: nowrap; }
+.qt .rg { color: var(--muted); font-size: 12px; display: block; }
+.qt .st-fix { color: var(--pen); font-weight: 600; }
+.qt .st-done { color: var(--ok); font-weight: 600; }
+.qt .st-warn { color: var(--warn); font-weight: 600; }
+.qt .muted { color: var(--muted); }
+.qt .key { font-family: var(--serif); font-weight: 700; font-size: 15px; }
+.qt tr.setgap td { border-top: 2px solid var(--rule); }
+
+/* responsive */
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 300px; }
+  .rail { grid-column: 1 / -1; position: static; }
+  .grid40 { grid-template-columns: repeat(20, minmax(34px, 1fr)); overflow-x: auto; padding-bottom: 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; }
+  .panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .panels .panel:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 880px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .note { position: static; }
+  .grid40 { grid-template-columns: repeat(40, 38px); }
+  .qhead, .tabs { padding-left: 18px; padding-right: 18px; }
+  .view { padding: 20px 18px 26px; }
+  .exam { font-size: 16px; }
+  .passage { padding: 12px 12px; }
+  .passage p { text-align: left; }
+  .brand small { display: none; }
+  .panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { .tab, .qbtn, .btn { transition: border-color .12s, color .12s, background-color .12s; } }
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">__TITLE__<small>__SUB__</small></div>
+    <div class="progress" id="progress">의견 <b>0</b> · 수정 필요 <b>0</b> · 확인 완료 <b>0</b></div>
+    <div class="nav">
+      <button class="btn" id="ovBtn" type="button" aria-pressed="false">한눈에 보기</button>
+      <button class="btn" id="prev" type="button" aria-label="이전 문항">← 이전</button>
+      <button class="btn" id="next" type="button" aria-label="다음 문항">다음 →</button>
+    </div>
+  </div>
+</header>
+
+<section class="ov" id="ovSection" hidden aria-label="회차 한눈에 보기">
+  <div>
+    <h2 id="ovTitle">한눈에 보기</h2>
+    <p class="lead" id="ovLead"></p>
+  </div>
+  <div class="panels">
+    <div class="panel">
+      <h3>유형 분포 · 발문 기준</h3>
+      <table class="kt" id="kindTable"></table>
+      <p class="small" id="kindNote"></p>
+    </div>
+    <div class="panel">
+      <h3>정답 분포</h3>
+      <div class="keys" id="keyDist"></div>
+      <p class="small" id="keySeq"></p>
+    </div>
+    <div class="panel">
+      <h3>내용영역 · 난이도 · 배점</h3>
+      <div class="kv" id="areaDist"></div>
+      <div class="kv" id="levelDist"></div>
+      <div class="kv" id="ptsDist"></div>
+    </div>
+  </div>
+  <div class="tablewrap">
+    <table class="qt">
+      <thead><tr><th>번호</th><th>유형</th><th>제재</th><th>영역</th><th>난이도</th><th>지문 길이</th><th>정답</th><th>배점</th><th>상태</th><th>검토</th><th>의견</th></tr></thead>
+      <tbody id="qtBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="layout" id="itemView">
+  <nav class="rail" aria-label="문항 번호">
+    <div class="grid40" id="grid40"></div>
+    <div class="legend">
+      <span><i class="sw" style="border-color:var(--pen)"></i>수정 필요</span>
+      <span><i class="sw" style="border-color:var(--ok)"></i>확인 완료</span>
+      <span><i class="dot"></i>의견 있음</span>
+      <span><i class="sw" style="border:0;border-bottom:2px solid var(--muted);border-radius:0;height:8px"></i>수정본 들어옴</span>
+    </div>
+  </nav>
+
+  <main class="paper" id="paper">
+    <div class="qhead">
+      <div class="meta" id="meta"></div>
+      <div class="meta" id="flags"></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-rev" aria-selected="true" data-view="rev" type="button">문항</button>
+      <button class="tab" role="tab" id="t-diff" aria-selected="false" data-view="diff" type="button">원문 대비</button>
+      <button class="tab" role="tab" id="t-key" aria-selected="false" data-view="key" type="button">정답·해설</button>
+    </div>
+    <section class="view" id="v-rev" role="tabpanel" aria-labelledby="t-rev"></section>
+    <section class="view" id="v-diff" role="tabpanel" aria-labelledby="t-diff" hidden></section>
+    <section class="view" id="v-key" role="tabpanel" aria-labelledby="t-key" hidden></section>
+  </main>
+
+  <aside class="note" aria-label="수정 의견">
+    <h2><span class="pen">수정 의견</span><span id="noteNo">1번</span></h2>
+    <div class="seg" role="group" aria-label="검토 상태">
+      <button type="button" data-v="none" aria-pressed="true" id="st-none">미검토</button>
+      <button type="button" data-v="fix" aria-pressed="false" id="st-fix">수정 필요</button>
+      <button type="button" data-v="done" aria-pressed="false" id="st-done">확인 완료</button>
+    </div>
+    <textarea id="noteText" placeholder="고칠 곳과 고칠 방향을 적어 주세요.&#10;시험지에서 문장을 드래그하면 그 문장을 인용해 넣을 수 있어요.&#10;&#10;예) 「인용한 문장」 → 무엇이 걸리는지, 어떻게 고칠지"></textarea>
+    <div class="reply" id="reply" hidden></div>
+    <div class="savebar"><span id="saveState">불러오는 중…</span><button class="linkbtn" type="button" id="copyAll">전체 의견 복사</button></div>
+    <textarea id="copyBox" readonly hidden aria-label="전체 의견" style="min-height:140px"></textarea>
+    <p class="hint" id="hint">의견은 이 페이지에 바로 저장되고, Claude가 읽어서 반영합니다. ←/→ 키로 문항을 넘길 수 있어요.</p>
+  </aside>
+</div>
+
+<button class="quote" id="quote" type="button" hidden>인용해서 의견 쓰기</button>
+
+<script type="application/json" id="q-data">__DATA__</script>
+<script>
+(function () {
+  const RAW = JSON.parse(document.getElementById("q-data").textContent);
+  const DATA = RAW.items, META = RAW.meta || {};
+  const STORE = "__STORE__";
+  const $ = (id) => document.getElementById(id);
+  const CIRC = "①②③④⑤";
+  const reviews = {};          // key -> {text, status, updatedAt, reply, replyAt}
+  const pending = {}, inflight = {};
+  let cur = 0, view = "rev", db = null, col = null, readOnly = false, saveTimer = null, mode = "item";
+  const key = (i) => "q" + String(DATA[i].n).padStart(2, "0");
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function marks(h) {
+    return h
+      .replace(/\[ 빈칸 \]/g, '<span class="blank wide" aria-label="빈칸">&nbsp;</span>')
+      .replace(/\[ (\([가-하]\)|[A-E]|[㉠-㉤]) \]/g, '<span class="blank">$1</span>')
+      .replace(/([㉠-㉤])\[([^\]]*)\]|\[([㉠-㉤])\]|([㉠-㉤])/g, (m, a, t, b, c) =>
+        a ? '<span class="ul"><span class="mk">' + a + "</span>" + t + "</span>"
+          : b ? '<span class="blank">' + b + "</span>" : '<span class="mk">' + c + "</span>");
+  }
+  function linesHTML(lines) {
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i].trim();
+      if (/^\|.*\|$/.test(s)) {
+        const rows = [];
+        while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) { rows.push(lines[i].trim()); i++; }
+        i--;
+        out.push('<div class="tblwrap"><table class="ptable">' + rows.map((r) =>
+          "<tr>" + r.slice(1, -1).split("|").map((c) => "<td>" + marks(esc(c.trim())) + "</td>").join("") + "</tr>").join("") + "</table></div>");
+        continue;
+      }
+      if (/^<[^<>]{1,20}>$/.test(s) || /^\((가|나|다|라|마)\)$/.test(s)) { out.push('<div class="plabel">' + esc(s) + "</div>"); continue; }
+      if (/^○\s/.test(s)) { out.push('<p class="cond">' + marks(esc(s)) + "</p>"); continue; }
+      const sp = s.match(/^([갑을병정무기경]|[A-E]|[가-힣]{2,4}):\s*(.*)$/);
+      if (sp) { out.push('<p class="sp"><b>' + esc(sp[1]) + ":</b> " + marks(esc(sp[2])) + "</p>"); continue; }
+      out.push("<p>" + marks(esc(s)) + "</p>");
+    }
+    return out.join("");
+  }
+  function passageHTML(q) {
+    const lines = String(q.passage).split("\n").filter((l) => l.trim());
+    const own = q.set && q.set.ownFrom ? q.set.ownFrom : 0;
+    if (!own) return '<div class="passage">' + linesHTML(lines) + "</div>";
+    return '<div class="passage">' + linesHTML(lines.slice(0, own)) + "</div>" +
+      '<div class="ownlabel">' + q.n + "번 전용 글</div>" + '<div class="passage">' + linesHTML(lines.slice(own)) + "</div>";
+  }
+  function optLines(t) { return String(t).split("\n").filter((l) => l.trim()); }
+  function optsHTML(t) {
+    return '<ol class="opts">' + optLines(t).map((l) => {
+      const m = l.match(/^([①-⑤])\s*(.*)$/);
+      return m ? '<li><span>' + m[1] + "</span><span>" + marks(esc(m[2])) + "</span></li>" : "<li><span></span><span>" + marks(esc(l)) + "</span></li>";
+    }).join("") + "</ol>";
+  }
+  function boxHTML(t) {
+    if (!String(t).trim()) return "";
+    return '<div class="box"><span class="boxlabel">보기</span>' + optLines(t).map((l) => "<p>" + marks(esc(l)) + "</p>").join("") + "</div>";
+  }
+  function diffHTML(segs) {
+    return segs.map(([op, s]) => op === "=" ? esc(s) : op === "-" ? "<del>" + esc(s) + "</del>" : "<ins>" + esc(s) + "</ins>").join("");
+  }
+  function linkify(s) {
+    return esc(s).replace(/https?:\/\/[^\s)）,]+/g, (u) => '<a href="' + u + '" target="_blank" rel="noopener">' + u + "</a>");
+  }
+  function lenState(q) {
+    if (!q.range) return { cls: "", txt: "기출 범위 없음" };
+    const [lo, hi] = q.range;
+    if (q.len < lo) return { cls: "warn", txt: "기출보다 짧음 (" + lo.toLocaleString() + "～" + hi.toLocaleString() + ")" };
+    if (q.len > hi) return { cls: "bad", txt: "기출보다 김 (" + lo.toLocaleString() + "～" + hi.toLocaleString() + ")" };
+    return { cls: "ok", txt: "기출 범위 안 (" + lo.toLocaleString() + "～" + hi.toLocaleString() + ")" };
+  }
+  const stars = (s) => (String(s).match(/★/g) || []).length;
+
+  function renderMeta(q) {
+    const b = q.blind || {};
+    const blind = b.ok === true ? '<span class="chip ok">재풀이 일치 · 확신 ' + (b.conf ?? "-") + "/5</span>"
+      : b.ok === false ? '<span class="chip bad">재풀이 불일치(' + esc(b.ans) + ")</span>" : "";
+    const ls = lenState(q);
+    $("meta").innerHTML =
+      '<span class="chip stage">' + (q.stage === "초안" ? "초안 원문" : "수정본") + "</span>" +
+      '<span class="chip">' + esc(q.type) + "</span>" +
+      (q.topic ? '<span class="chip">' + esc(q.topic) + "</span>" : "") +
+      (q.area ? '<span class="chip">' + esc(q.area) + "</span>" : "") +
+      (q.level ? '<span class="chip" title="출제자 표기 난이도">' + esc(q.level) + "</span>" : "") +
+      (q.set ? '<span class="chip">' + esc(q.set.range) + " 세트" + (q.set.way === "앞붙임" ? " · 앞 지문 + 전용 글" : " · 공통 지문") + "</span>" : "") +
+      '<span class="chip ' + ls.cls + '">' + q.len.toLocaleString() + "자 · " + ls.txt + (q.stage === "수정본" ? " · 원문의 " + Math.round(q.ratio * 100) + "%" : "") + "</span>" +
+      (q.audited ? '<span class="chip new">회귀 점검 후 수정 · 다시 봐 주세요</span>' : "") +
+      (q.boost ? '<span class="chip new">분량 보강 ' + Number(q.boost.from).toLocaleString() + " → " + Number(q.boost.to).toLocaleString() + "자 · 다시 봐 주세요</span>" : "") + blind;
+    $("flags").innerHTML = (q.flags || []).map((f) => '<span class="chip warn" title="기계 검사">' + esc(f) + "</span>").join("");
+    $("flags").hidden = !(q.flags || []).length;
+  }
+  function renderRev(q) {
+    $("t-rev").textContent = q.stage === "초안" ? "초안" : "수정본";
+    const lead = q.set && q.set.range ? '<p class="setlead">[' + esc(q.set.range) + "] 다음 글을 읽고 물음에 답하시오.</p>" : "";
+    $("v-rev").innerHTML = '<div class="exam">' + lead + '<p class="stem"><span class="no">' + q.n + ".</span>" + esc(q.stem) +
+      (q.pts ? '<span class="pts">[' + esc(q.pts) + "점]</span>" : "") + "</p>" +
+      passageHTML(q) + boxHTML(q.box) + optsHTML(q.opts) + "</div>";
+  }
+  function renderDiff(q) {
+    if (q.stage === "초안") {
+      $("v-diff").innerHTML = '<p class="empty">아직 손대지 않은 초안입니다. 수정본이 들어오면 원문에서 지운 말과 넣은 말, 바꾼 이유, 사실 확인 결과가 여기에 나옵니다.</p>';
+      return;
+    }
+    const fv = (v) => /^부합/.test(v) ? "y" : /수정|부분|불일치/.test(v) ? "m" : "";
+    const cnt = { y: 0, m: 0, n: 0 };
+    q.facts.forEach((f) => { const c = fv(f.v); c === "y" ? cnt.y++ : c === "m" ? cnt.m++ : cnt.n++; });
+    $("v-diff").innerHTML =
+      '<div class="legend-d"><span><del style="background:var(--del);color:var(--del-ink)">지운 말</del></span><span><ins style="background:var(--ins);color:var(--ins-ink);text-decoration:none">넣은 말</ins></span></div>' +
+      '<h3 class="sub">지문</h3><div class="diff">' + diffHTML(q.diffP) + "</div>" +
+      '<h3 class="sub">보기 · 선지</h3><div class="diff">' + diffHTML(q.diffO) + "</div>" +
+      (q.changes.length ? '<h3 class="sub">바꾼 이유</h3><ul class="changes">' + q.changes.map((c) => "<li>" + esc(c) + "</li>").join("") + "</ul>" : "") +
+      (q.facts.length ? '<details class="facts"><summary>사실 확인 ' + q.facts.length + "건 · 부합 " + cnt.y + " · 수정 " + cnt.m + (cnt.n ? " · 기타 " + cnt.n : "") + "</summary>" +
+        q.facts.map((f) => '<div class="fact"><span class="fv ' + fv(f.v) + '">' + esc(f.v || "-") + '</span><span class="fi">' + esc(f.item) + "</span>" +
+          (f.basis ? '<span class="fb">' + esc(f.basis) + "</span>" : "") + (f.src ? '<span class="fs">' + linkify(f.src) + "</span>" : "") + "</div>").join("") +
+        "</details>" : "");
+  }
+  function renderKeyV2(q) {
+    const boxed = !!String(q.box).trim();
+    const lines = boxed ? optLines(q.box) : optLines(q.opts);
+    const labels = boxed ? ["ㄱ.", "ㄴ.", "ㄷ.", "ㄹ."] : CIRC.split("");
+    const area = esc(q.area || "") + (q.subArea ? "(" + esc(q.subArea) + ")" : "");
+    const htype = esc(String(q.hType || "").replace(/^일치부합$/, "일치 부합"));
+    $("v-key").innerHTML =
+      '<div class="h2form"><div class="h2title"><span class="h2n">' + q.n + '</span>' + esc(q.topic || "") + "</div>" +
+      '<table class="h2tab"><tr><th>정답</th><td>' + esc(q.key) + "</td><th>난이도</th><td>" + esc(q.level || "") + "</td></tr>" +
+      "<tr><th>내용 영역</th><td>" + area + "</td><th>문항 유형</th><td>" + htype + "</td></tr></table>" +
+      '<div class="h2note"><div class="h2cap">출제자의 논평</div>' + q.notes.map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>" +
+      '<div class="h2cap2">정오 판단</div><ol class="h2v">' + q.verdicts.map((v, i) => {
+        const txt = String(lines[i] || "").replace(/^([①-⑤]|[ㄱ-ㄹ]\.)\s*/, "");
+        return "<li><p class=\"h2o\"><b>" + labels[i] + "</b> " + marks(esc(txt)) + " (" + esc(v.v) + ")</p>" +
+          '<p class="h2d">↳ ' + esc(v.d) + "</p>" + (v.loc ? '<p class="h2l">(근거 위치: ' + esc(v.loc) + ")</p>" : "") + "</li>";
+      }).join("") + "</ol></div>";
+  }
+  function renderKey(q) {
+    if (q.form === "v2") return renderKeyV2(q);
+    const boxed = !!String(q.box).trim();
+    const src = boxed ? optLines(q.box).map((l) => l.replace(/^[ㄱ-ㄹ]\.\s*/, "")) : optLines(q.opts).map((l) => l.replace(/^[①-⑤]\s*/, ""));
+    const labels = boxed ? ["ㄱ", "ㄴ", "ㄷ", "ㄹ"] : CIRC.split("");
+    $("v-key").innerHTML =
+      '<div class="answer"><span class="big">' + esc(q.key) + '</span><span class="chip">정답</span>' +
+      (q.level ? '<span class="chip">난이도 ' + esc(q.level) + "</span>" : "") + "</div>" +
+      '<ul class="verdicts">' + q.verdicts.map((v, i) => {
+        const hit = !boxed && labels[i] === q.key;
+        return '<li class="' + (hit ? "hit" : "") + '"><span class="lab">' + labels[i] + '</span><span class="vv ' + (v.v === "○" ? "o" : "x") + '">' + esc(v.v) +
+          '</span><span class="vo">' + marks(esc(src[i] || "")) + '</span><span class="vd">' + esc(v.d) + "</span></li>";
+      }).join("") + "</ul>" +
+      (q.notes.length ? '<h3 class="sub" style="margin-top:28px">출제자 논평' + (q.noteTitle ? " · " + esc(q.noteTitle) : "") + '</h3><div class="notes">' +
+        q.notes.map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>" : "");
+  }
+
+  function setView(v) {
+    view = v;
+    ["rev", "diff", "key"].forEach((x) => {
+      $("t-" + x).setAttribute("aria-selected", String(x === v));
+      $("v-" + x).hidden = x !== v;
+    });
+  }
+  function counts() {
+    let nNote = 0, nFix = 0, nDone = 0;
+    DATA.forEach((q, i) => {
+      const r = reviews[key(i)] || {};
+      nNote += !!(r.text && r.text.trim()); nFix += r.status === "fix"; nDone += r.status === "done";
+    });
+    return { nNote, nFix, nDone };
+  }
+  function renderRail() {
+    const g = $("grid40");
+    if (!g.childElementCount) {
+      DATA.forEach((q, i) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "qbtn"; b.id = "qb" + q.n; b.textContent = q.n;
+        b.title = q.n + "번 · " + q.type + (q.topic ? " · " + q.topic : "");
+        if (q.stage === "수정본") b.dataset.rev = "1";
+        b.addEventListener("click", () => go(i));
+        g.appendChild(b);
+      });
+    }
+    DATA.forEach((q, i) => {
+      const r = reviews[key(i)] || {};
+      const b = $("qb" + q.n);
+      b.setAttribute("aria-current", String(i === cur));
+      if (r.status === "fix" || r.status === "done") b.dataset.st = r.status; else delete b.dataset.st;
+      b.dataset.note = r.text && r.text.trim() ? "1" : "0";
+    });
+    const c = counts();
+    $("progress").innerHTML = "의견 <b>" + c.nNote + "</b> · 수정 필요 <b>" + c.nFix + "</b> · 확인 완료 <b>" + c.nDone + "</b> / " + DATA.length;
+    if (mode === "overview") renderStatusCells();
+  }
+  function syncNote(force) {
+    const k = key(cur), r = reviews[k] || {};
+    const ta = $("noteText");
+    if (force || (document.activeElement !== ta && !pending[k] && !inflight[k])) ta.value = r.text || "";
+    setStatusUI(pending[k]?.status ?? r.status ?? "none");
+    const rp = $("reply");
+    if (r.reply && String(r.reply).trim()) { rp.innerHTML = "<b>Claude 반영" + (r.replyAt ? " · " + esc(String(r.replyAt).slice(5, 16).replace("T", " ")) : "") + "</b>" + esc(r.reply); rp.hidden = false; }
+    else rp.hidden = true;
+  }
+  function setStatusUI(s) {
+    ["none", "fix", "done"].forEach((v) => $("st-" + v).setAttribute("aria-pressed", String(v === s)));
+  }
+  function curStatus() {
+    return ["none", "fix", "done"].find((v) => $("st-" + v).getAttribute("aria-pressed") === "true") || "none";
+  }
+  function setHash(h) { try { history.replaceState(null, "", "#" + h); } catch (e) {} }
+
+  function go(i) {
+    if (i < 0 || i >= DATA.length) return;
+    flushNow();
+    showMode("item");
+    $("copyBox").hidden = true;
+    cur = i;
+    const q = DATA[i];
+    renderMeta(q); renderRev(q); renderDiff(q); renderKey(q);
+    $("noteNo").textContent = q.n + "번";
+    $("prev").disabled = i === 0; $("next").disabled = i === DATA.length - 1;
+    syncNote(true); renderRail(); hideQuote();
+    setHash("q" + String(q.n).padStart(2, "0"));
+    if (window.scrollY > 120) window.scrollTo({ top: 0 });
+  }
+
+  // ---- overview
+  function showMode(m) {
+    mode = m;
+    $("ovSection").hidden = m !== "overview";
+    $("itemView").hidden = m === "overview";
+    $("ovBtn").setAttribute("aria-pressed", String(m === "overview"));
+    $("ovBtn").textContent = m === "overview" ? "문항 보기" : "한눈에 보기";
+    $("prev").hidden = $("next").hidden = m === "overview";
+  }
+  function openOverview() {
+    flushNow(); hideQuote();
+    showMode("overview");
+    renderOverview();
+    setHash("overview");
+    window.scrollTo({ top: 0 });
+  }
+  function bar(v, max, cls) { return '<div class="' + cls + '" style="width:' + Math.max(2, Math.round(v / Math.max(max, 1) * 100)) + '%"></div>'; }
+  function renderOverview() {
+    const nRev = DATA.filter((q) => q.stage === "수정본").length;
+    $("ovTitle").textContent = (META.exam || "") + " 한눈에 보기";
+    $("ovLead").textContent = DATA.length + "문항 · 초안 " + (DATA.length - nRev) + " · 수정본 " + nRev +
+      ". 유형은 기출 참고 파일과 같은 잣대(발문 낱말, 세트는 종합)로 나눴고, 지문 길이는 기출 " + (META.refYears || "") + " 같은 유형의 최소～최대와 견줍니다. 줄을 누르면 그 문항으로 갑니다.";
+    // 유형 분포
+    const ref = META.refPerYear || {}, mine = META.kinds || {};
+    const names = Array.from(new Set(Object.keys(ref).concat(Object.keys(mine)))).sort((a, b) => (ref[b] || 0) - (ref[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
+    const mx = Math.max(1, ...names.map((k) => Math.max(ref[k] || 0, mine[k] || 0)));
+    $("kindTable").innerHTML = "<thead><tr><th>유형</th><th></th><th class='num'>이 회차</th><th class='num'>기출 평균</th></tr></thead><tbody>" +
+      names.map((k) => {
+        const a = mine[k] || 0, b = ref[k] || 0;
+        return '<tr class="' + (Math.abs(a - b) >= 2.5 ? "diffy" : "") + '"><td>' + esc(k) + '</td><td><div class="bars">' + bar(a, mx, "b1") + bar(b, mx, "b2") +
+          '</div></td><td class="num">' + a + '</td><td class="num">' + b + "</td></tr>";
+      }).join("") + "</tbody>";
+    $("kindNote").textContent = "검은 막대는 이 회차, 회색 막대는 기출 한 해 평균. 차이가 2.5문항 이상이면 노란 글씨.";
+    // 정답 분포
+    const kc = CIRC.split("").map((c) => DATA.filter((q) => q.key === c).length);
+    const kmx = Math.max(...kc, 1);
+    $("keyDist").innerHTML = CIRC.split("").map((c, i) => '<div class="k"><span class="cnt">' + kc[i] + '</span><div class="col" style="height:' +
+      Math.max(4, Math.round(kc[i] / kmx * 72)) + 'px"></div><span class="lab">' + c + "</span></div>").join("");
+    let run = 1, best = 1, bestAt = 0;
+    for (let i = 1; i < DATA.length; i++) { run = DATA[i].key === DATA[i - 1].key ? run + 1 : 1; if (run > best) { best = run; bestAt = i; } }
+    $("keySeq").textContent = "같은 번호가 가장 길게 이어진 곳: " + (best > 1 ? DATA[bestAt - best + 1].n + "～" + DATA[bestAt].n + "번 " + DATA[bestAt].key + " " + best + "연속" : "없음");
+    const tally = (f) => { const m = {}; DATA.forEach((q) => { const v = f(q); if (v) m[v] = (m[v] || 0) + 1; }); return m; };
+    const chips = (m, suf) => Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<span class="chip">' + esc(k) + (suf || "") + " " + v + "</span>").join("");
+    $("areaDist").innerHTML = chips(tally((q) => q.area));
+    const lv = tally((q) => q.level ? "★" + stars(q.level) : "");
+    $("levelDist").innerHTML = Object.keys(lv).sort().map((k) => '<span class="chip">난이도 ' + k + " · " + lv[k] + "</span>").join("");
+    const pt = tally((q) => q.pts ? q.pts + "점" : "");
+    $("ptsDist").innerHTML = Object.keys(pt).sort().map((k) => '<span class="chip">' + k + " · " + pt[k] + "</span>").join("");
+    // 문항 표
+    const body = $("qtBody");
+    body.innerHTML = DATA.map((q, i) => {
+      const ls = lenState(q);
+      const setStart = q.set && Number(q.set.range.split("～")[0]) === q.n;
+      return '<tr data-i="' + i + '" class="' + (setStart ? "setgap" : "") + '" tabindex="0">' +
+        '<td class="n">' + q.n + "</td>" +
+        '<td><span class="tp">' + esc(q.type) + "</span>" + (q.kind && q.kind !== q.type ? '<span class="rg">발문 기준 ' + esc(q.kind) + "</span>" : "") + "</td>" +
+        "<td>" + esc(q.topic) + (q.set ? '<span class="rg">' + esc(q.set.range) + " 세트</span>" : "") + "</td>" +
+        '<td class="muted">' + esc(q.area) + "</td>" +
+        '<td class="lv">' + esc(q.level) + "</td>" +
+        '<td><span class="' + (ls.cls === "ok" ? "" : ls.cls === "bad" ? "st-fix" : "st-warn") + '">' + q.len.toLocaleString() + "자</span>" +
+        (q.range ? '<span class="rg">기출 ' + q.range[0].toLocaleString() + "～" + q.range[1].toLocaleString() + "</span>" : "") + "</td>" +
+        '<td class="key">' + esc(q.key) + "</td>" +
+        '<td class="muted">' + esc(q.pts ? q.pts + "점" : "") + "</td>" +
+        '<td class="muted">' + (q.stage === "초안" ? "초안" : "수정본") + "</td>" +
+        '<td id="ovst' + q.n + '"></td><td id="ovnt' + q.n + '"></td></tr>';
+    }).join("");
+    renderStatusCells();
+  }
+  function renderStatusCells() {
+    DATA.forEach((q, i) => {
+      const r = reviews[key(i)] || {}, a = $("ovst" + q.n), b = $("ovnt" + q.n);
+      if (!a) return;
+      a.innerHTML = r.status === "fix" ? '<span class="st-fix">수정 필요</span>' : r.status === "done" ? '<span class="st-done">확인 완료</span>' : '<span class="muted">미검토</span>';
+      const t = (r.text || "").trim();
+      b.innerHTML = t ? '<span class="muted">' + esc(t.length > 40 ? t.slice(0, 40) + "…" : t) + "</span>" : "";
+    });
+  }
+  $("qtBody").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-i]"); if (tr) go(Number(tr.dataset.i)); });
+  $("qtBody").addEventListener("keydown", (e) => { if (e.key === "Enter") { const tr = e.target.closest("tr[data-i]"); if (tr) go(Number(tr.dataset.i)); } });
+  $("ovBtn").addEventListener("click", () => mode === "overview" ? go(cur) : openOverview());
+
+  // ---- saving
+  function hhmm() { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function setSave(msg, err) { const el = $("saveState"); el.textContent = msg; el.className = err ? "err" : ""; }
+  function queueSave() {
+    const k = key(cur);
+    pending[k] = { text: $("noteText").value, status: curStatus() };
+    reviews[k] = Object.assign({}, reviews[k], pending[k]);
+    renderRail();
+    if (!db) { saveLocal(); return; }
+    setSave("입력 중…");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => flush(k), 900);
+  }
+  function flushNow() { clearTimeout(saveTimer); Object.keys(pending).forEach((k) => flush(k)); }
+  async function flush(k, retried) {
+    if (!db || readOnly || inflight[k] || !pending[k]) return;
+    const body = pending[k]; delete pending[k];
+    inflight[k] = true; setSave("저장 중…");
+    try {
+      const prev = reviews[k] || {};
+      const doc = { n: Number(k.slice(1)), text: body.text, status: body.status, updatedAt: new Date().toISOString() };
+      if (prev.reply) { doc.reply = prev.reply; if (prev.replyAt) doc.replyAt = prev.replyAt; }
+      await col.doc(k).set(doc);
+      setSave("저장됨 " + hhmm());
+    } catch (e) {
+      const code = e && e.code;
+      if (code === "unavailable" && !retried) {
+        inflight[k] = false;
+        pending[k] = pending[k] || body;
+        setTimeout(() => flush(k, true), 600 + Math.random() * 900);
+        return;
+      }
+      if (code === "invalid_argument" || code === "revoked" || code === "not_granted") { readOnly = true; setSave("이 계정으로는 의견을 저장할 수 없습니다. ‘전체 의견 복사’로 모아 채팅에 붙여 넣어 주세요.", true); }
+      else if (code === "quota_exceeded") setSave("저장 공간이 찼습니다. Claude에게 알려 주세요.", true);
+      else setSave("저장하지 못했습니다. 잠시 뒤 다시 입력하면 다시 저장합니다.", true);
+    } finally {
+      inflight[k] = false;
+      if (pending[k] && !readOnly) flush(k);
+    }
+  }
+  function saveLocal() {
+    try { localStorage.setItem(STORE, JSON.stringify(reviews)); setSave("이 브라우저에만 임시 저장됨 " + hhmm()); }
+    catch (e) { setSave("저장할 수 없습니다. 내용을 복사해 채팅으로 보내 주세요.", true); }
+  }
+
+  $("noteText").addEventListener("input", queueSave);
+  $("noteText").addEventListener("blur", flushNow);
+  ["none", "fix", "done"].forEach((v) => $("st-" + v).addEventListener("click", () => { setStatusUI(v); queueSave(); flushNow(); }));
+  $("prev").addEventListener("click", () => go(cur - 1));
+  $("next").addEventListener("click", () => go(cur + 1));
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setView(t.dataset.view)));
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (mode !== "item" || tag === "TEXTAREA" || tag === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowLeft") { go(cur - 1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { go(cur + 1); e.preventDefault(); }
+  });
+  window.addEventListener("beforeunload", flushNow);
+
+  $("copyAll").addEventListener("click", () => {
+    const lab = { fix: "수정 필요", done: "확인 완료" };
+    const lines = DATA.map((q, i) => { const r = reviews[key(i)] || {}; if (!(r.text && r.text.trim()) && !lab[r.status]) return "";
+      return "[" + q.n + "번]" + (lab[r.status] ? " (" + lab[r.status] + ")" : "") + "\n" + (r.text || "").trim(); }).filter(Boolean);
+    const text = lines.join("\n\n") || "(아직 적은 의견이 없습니다)";
+    const done = () => setSave("전체 의견을 복사했습니다");
+    const fallback = () => { const box = $("copyBox"); box.value = text; box.hidden = false; box.focus(); box.select(); setSave("자동 복사가 막혀 아래 칸에 모아 두었습니다. 선택된 내용을 직접 복사해 주세요.", true); };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  });
+
+  // ---- quote selection
+  const qb = $("quote");
+  function hideQuote() { qb.hidden = true; }
+  function selInPaper() {
+    const s = window.getSelection();
+    if (!s || s.isCollapsed || !s.rangeCount) return null;
+    const r = s.getRangeAt(0);
+    if (!$("paper").contains(r.commonAncestorContainer)) return null;
+    const t = s.toString().replace(/\s+/g, " ").trim();
+    return t ? { t: t.slice(0, 400), rect: r.getBoundingClientRect() } : null;
+  }
+  let selTimer = null;
+  document.addEventListener("selectionchange", () => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(() => {
+      const s = mode === "item" ? selInPaper() : null;
+      if (!s) { hideQuote(); return; }
+      qb.hidden = false;
+      const w = qb.offsetWidth || 150;
+      const left = Math.min(Math.max(8, s.rect.left + s.rect.width / 2 - w / 2), window.innerWidth - w - 8);
+      const top = s.rect.bottom + 8 + 36 > window.innerHeight ? Math.max(8, s.rect.top - 44) : s.rect.bottom + 8;
+      qb.style.left = left + "px"; qb.style.top = top + "px";
+    }, 120);
+  });
+  qb.addEventListener("pointerdown", (e) => e.preventDefault());
+  qb.addEventListener("click", () => {
+    const s = selInPaper(); if (!s) { hideQuote(); return; }
+    const where = view === "rev" ? "" : view === "diff" ? "(원문 대비) " : "(해설) ";
+    const ta = $("noteText");
+    ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, "") + "\n" : "") + where + "「" + s.t + "」 → ";
+    window.getSelection().removeAllRanges(); hideQuote();
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    queueSave();
+  });
+  window.addEventListener("scroll", hideQuote, { passive: true });
+
+  // ---- start
+  function route() {
+    const h = location.hash || "";
+    if (h === "#overview") { openOverview(); return; }
+    const m = h.match(/^#q(\d{1,2})$/);
+    const i = m ? DATA.findIndex((q) => q.n === Number(m[1])) : -1;
+    go(i >= 0 ? i : (mode === "item" ? cur : 0));
+  }
+  window.addEventListener("hashchange", () => {
+    const want = location.hash === "#overview" ? "overview" : "item";
+    const m = (location.hash || "").match(/^#q(\d{1,2})$/);
+    if (want === mode && (!m || (DATA[cur] && DATA[cur].n === Number(m[1])))) return;
+    route();
+  });
+  route();
+
+  (async () => {
+    try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+    if (!db) {
+      try { Object.assign(reviews, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch (e) {}
+      $("hint").textContent = "이 화면에서는 의견을 Claude에게 바로 저장할 수 없습니다. 다 적은 뒤 ‘전체 의견 복사’로 채팅에 붙여 넣어 주세요.";
+      setSave("임시 저장 모드");
+      renderRail(); syncNote(true);
+      return;
+    }
+    col = db.collection("reviews");
+    let first = true;
+    const slow = setTimeout(() => { if (first) setSave("저장소 응답이 늦습니다. 적은 의견은 연결되면 저장됩니다.", true); }, 10000);
+    col.onSnapshot((snap) => {
+      snap.docChanges().forEach((c) => {
+        if (c.type === "removed") delete reviews[c.doc.id];
+        else if (!pending[c.doc.id] && !inflight[c.doc.id]) reviews[c.doc.id] = Object.assign({}, c.doc.data());
+      });
+      renderRail(); if (mode === "item") syncNote(false);
+      if (first) { first = false; clearTimeout(slow); setSave(snap.empty ? "아직 적은 의견이 없습니다" : "불러왔습니다"); }
+    }, (e) => { clearTimeout(slow); setSave("저장소 연결이 끊겼습니다. 새로고침해 주세요.", true); });
+  })();
+})();
+</script>
