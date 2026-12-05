@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""블라인드 점검 — 우리 문항과 그 자리 닻(기출)을 섞어 정답 없이 풀린다. 난도는 닻과 나란히 잰다.
+
+python3 engine/audit.py make 5S1 b1 1 2 3 4 5 [--dir draft]
+    → runs/5S1/audit/b1/q/*.txt(우리 + 닻 섞음, 이름으로 가릴 수 없음), key.json, 지시_A.md, 지시_B.md
+    풀이자 둘(서로 다른 에이전트)에게 지시_A.mdㆍ지시_B.md 를 준다.
+python3 engine/audit.py sum 5S1 b1
+    → runs/5S1/점검/b1.md ㆍ b1.json: 정답 일치, 확신, 애매, 체감 난도(우리/닻/목표), 풀이 시간, 고칠 것
+"""
+import argparse
+import json
+import random
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import ENG, config, gichul, load_item, load_json, render_item, run_dir, save_json, set_text_of  # noqa: E402
+
+
+def our_text(x, n):
+    st = None
+    if x.get("세트지문"):
+        st = f"※ 다음 글을 읽고 물음에 답하시오.\n\n{x['세트지문']}"
+    return render_item(x, num=n, set_text=st)
+
+
+def make(name, tag, nums, src):
+    run = run_dir(name)
+    plan = {s["번호"]: s for s in load_json(run / "plan.json")["자리"]}
+    G = gichul()
+    pack = run / "audit" / tag
+    (pack / "q").mkdir(parents=True, exist_ok=True)
+    rng = random.Random(f"{name}-{tag}")
+    units = []
+    for n in nums:
+        x = load_item(run, n, src)
+        if not x:
+            raise SystemExit(f"{n}번 문항 없음({src})")
+        if n in [s[1] for s in load_json(run / "plan.json")["세트"]] and not x.get("세트지문"):
+            front = load_item(run, plan[n]["세트"][0], src) or {}
+            x = dict(x, 세트지문=front.get("세트지문"))
+        units.append(("우리", n, our_text(x, n), x["정답"]))
+        a = G[plan[n]["닻"]]
+        if a["문항 ID"] not in [u[1] for u in units]:
+            units.append(("닻", a["문항 ID"], render_item(a, num=n, set_text=set_text_of(a)), a["정답"]))
+    rng.shuffle(units)
+    key = {}
+    for i, (kind, who, text, ans) in enumerate(units, 1):
+        fn = f"Q{i:02d}"
+        first, rest = text.split(". ", 1) if text[0].isdigit() else ("", text)
+        if first.isdigit():
+            text = f"[{fn}] " + rest      # 번호를 지운다 — 같은 번호 둘이 짝을 드러내지 않게
+        else:      # 세트 지문이 앞에 있으면 문항 줄의 번호만 바꾼다
+            text = re.sub(r"(?m)^\d+\. ", f"[{fn}] ", text, count=1)
+        (pack / "q" / f"{fn}.txt").write_text(text, encoding="utf-8")
+        key[fn] = {"종류": kind, "번호": who, "정답": ans}
+    save_json(pack / "key.json", key)
+    base = (ENG / "지시/초안점검.md").read_text(encoding="utf-8")
+    for who in "AB":
+        (pack / f"ans_{who}").mkdir(exist_ok=True)
+        t = base.replace("{PACK}", str(pack)).replace("{ANS}", f"ans_{who}")
+        t += f"\n\n너는 풀이자 {who}다. 답은 `{pack}/ans_{who}/`에만 저장하고 다른 풀이자의 폴더와 key.json 은 열지 않는다. 파일 이름은 문항 파일과 같게(Q01.json …).\n"
+        (pack / f"지시_{who}.md").write_text(t, encoding="utf-8")
+    print(f"{pack} — 문항 {len(units)}(우리 {len(nums)}) → 풀이자 둘에게 지시_A.mdㆍ지시_B.md")
+
+
+def num(v, d=None):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return d
+
+
+def summarize(name, tag):
+    run = run_dir(name)
+    plan_all = load_json(run / "plan.json")
+    cfg = config(plan_all["트랙"])
+    plan = {s["번호"]: s for s in plan_all["자리"]}
+    pack = run / "audit" / tag
+    key = load_json(pack / "key.json")
+    ans = {w: {} for w in "AB"}
+    for w in "AB":
+        for p in (pack / f"ans_{w}").glob("Q*.json"):
+            try:
+                ans[w][p.stem] = load_json(p)
+            except json.JSONDecodeError:
+                print(f"  ({w} {p.name} 읽지 못함)")
+    anchor_d = {}
+    for fn, k in key.items():
+        if k["종류"] == "닻":
+            ds = [num(ans[w].get(fn, {}).get("난도")) for w in "AB"]
+            ds = [d for d in ds if d is not None]
+            anchor_d[k["번호"]] = sum(ds) / len(ds) if ds else None
+    rows, out = [], []
+    for fn, k in sorted(key.items(), key=lambda kv: (isinstance(kv[1]["번호"], str), str(kv[1]["번호"]).zfill(3))):
+        if k["종류"] != "우리":
+            continue
+        n = k["번호"]
+        s = plan[n]
+        js = [ans[w].get(fn) for w in "AB" if ans[w].get(fn)]
+        right = [j.get("답") == k["정답"] for j in js]
+        conf = [num(j.get("확신"), 0) for j in js]
+        diff = [num(j.get("난도")) for j in js if num(j.get("난도")) is not None]
+        secs = [num(j.get("풀이초")) for j in js if num(j.get("풀이초")) is not None]
+        d = sum(diff) / len(diff) if diff else None
+        ad = anchor_d.get(s["닻"])
+        fix = []
+        if js and not all(right):
+            fix.append("[정답 불일치] " + " / ".join(f"{j.get('답')}" for j in js))
+        if any(c <= 3 for c in conf) or any(j.get("애매영향") == "있음" for j in js):
+            fix.append("[애매: 고침] " + " | ".join(j.get("애매", "") for j in js if j.get("애매")))
+        lo, hi = s["체감목표"]
+        if d is not None and not (lo <= d <= hi):
+            fix.append(f"[난도 밖] {d:.1f} (목표 {lo}~{hi})")
+        if d is not None and ad is not None and d - ad > cfg["난도"]["닻대비_상한"]:
+            fix.append(f"[닻보다 어려움] {d:.1f} vs 닻 {ad:.1f}")
+        for j in js:
+            if j.get("걸림"):
+                fix.append("[걸림] " + j["걸림"])
+        rows.append({"번호": n, "갈래": s["갈래"], "정답": k["정답"], "답": [j.get("답") for j in js], "확신": conf,
+                     "난도": d, "닻난도": ad, "풀이초": secs, "고칠것": fix})
+        out.append(f"| {n} | {s['갈래']} | {k['정답']} | {', '.join(str(j.get('답')) for j in js)} | {conf} | "
+                   f"{'' if d is None else f'{d:.1f}'} / {'' if ad is None else f'{ad:.1f}'} / {lo}~{hi} | "
+                   f"{'' if not secs else round(sum(secs) / len(secs))} | {'<br>'.join(fix) or '—'} |")
+    md = [f"# 블라인드 {tag} — {plan_all['시험']}", "",
+          "| 번호 | 갈래 | 정답 | 풀이자 답 | 확신 | 난도 우리/닻/목표 | 풀이초 | 고칠 것 |", "|---|---|---|---|---|---|---|---|"] + out
+    (run / "점검").mkdir(exist_ok=True)
+    (run / "점검" / f"{tag}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    save_json(run / "점검" / f"{tag}.json", rows)
+    print("\n".join(md))
+    nfix = sum(1 for r in rows if r["고칠것"])
+    print(f"\n— 고칠 문항 {nfix}/{len(rows)} → engine/지시/고침.md")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["make", "sum"])
+    ap.add_argument("run")
+    ap.add_argument("tag")
+    ap.add_argument("nums", nargs="*", type=int)
+    ap.add_argument("--dir", default="draft")
+    a = ap.parse_args()
+    if a.cmd == "make":
+        make(a.run, a.tag, a.nums, a.dir)
+    else:
+        summarize(a.run, a.tag)
+
+
+if __name__ == "__main__":
+    main()

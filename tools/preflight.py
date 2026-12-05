@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""사전 검사 — 문항 파일을 기출 꼴과 집필기준에 대 본다.
+
+python3 tools/preflight.py <회차> [번호 …] [--dir draft]
+  번호를 비우면 있는 문항 모두. 줄마다 [고침](고쳐야 함) 또는 [참고].
+  ① 꼴 ② 합답 ③ 정오판단과 정답 ④ 법조문 표기 ⑤ 표기ㆍ금지 소재 ⑥ 길이ㆍ세트 균형 ⑦ 모형(정답 확인) ⑧ 회차(정답 분포ㆍ과학ㆍ법령 겹침) ⑨ 해설
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "engine"))
+from common import CIRC, bogi_dict, config, load_json, options_list, run_dir  # noqa: E402
+
+LAWHEAD = re.compile(r"(?m)^\s*제(○○|□□|△△|◇◇|00|\d+)조(?:의\d+)?(\([^)\n]*\))?")
+LAWREF = re.compile(r"제(○○|□□|△△|◇◇|00|\d+)조")
+SYM = ("○○", "□□", "△△", "◇◇")
+
+
+def combo_key(c):
+    order = "ㄱㄴㄷㄹㅁ"
+    return (len(c), [order.index(x) for x in c])
+
+
+def parse_combo(s):
+    return [x for x in re.findall(r"[ㄱㄴㄷㄹㅁ]", s)]
+
+
+def check_law(x, out):
+    t = x.get("지문") or ""
+    heads = list(LAWHEAD.finditer(t))
+    if not heads:
+        if x.get("갈래") in ("법조", "법적"):
+            out.append("④ [고침] 법조문 자리인데 조 머리(제00조(제목))가 없다")
+        return
+    labs = [h.group(1) for h in heads]
+    refs = len(LAWREF.findall(t)) > len(heads)
+    kinds = {("기호" if l in SYM else ("00" if l == "00" else "숫자")) for l in labs}
+    if "숫자" in kinds:
+        out.append("④ [고침] 조 번호에 실제 숫자(제3조)를 썼다 — 제00조 또는 제○○조ㆍ제□□조")
+    if refs and kinds != {"기호"}:
+        out.append("④ [고침] 조끼리 가리키는데 제00조를 썼다 — 가리키면 제○○조ㆍ제□□조ㆍ제△△조(기출 29/29)")
+    if not refs and kinds == {"기호"}:
+        out.append("④ [고침] 조끼리 가리키지 않는데 기호(제○○조)를 썼다 — 제00조(기출 53/53)")
+    if kinds == {"기호"} and len(set(labs)) != len(labs):
+        out.append("④ [고침] 같은 기호를 두 조에 썼다")
+    if not all(h.group(2) for h in heads):
+        out.append("④ [고침] 제목 없는 조가 있다 — 제00조(제목) [회의록, 2026 전부]")
+    if len(heads) > 4:
+        out.append(f"④ [참고] 조가 {len(heads)}개 — 기출은 1~4개가 97 %")
+    if re.search(r"「[^」]*」", t):
+        out.append("④ [고침] 법 이름(「…」)이 지문에 있다 — 지운다(기출 0/82)")
+    parts = LAWHEAD.split(t)
+    bodies = re.split(r"(?m)^\s*제(?:○○|□□|△△|◇◇|00|\d+)조[^\n]*?(?=①|\s)", t)[1:]
+    for i, b in enumerate(bodies, 1):
+        hang = re.findall(r"[①②③④⑤⑥⑦⑧⑨⑩]", b)
+        if len(hang) == 1:
+            out.append(f"④ [고침] {i}번째 조에 항이 하나뿐인데 ①을 붙였다 — 번호를 뗀다 [회의록]")
+        ho = re.findall(r"(?m)^\s+(\d+)\.\s", b)
+        if ho and len(ho) == 1:
+            out.append(f"④ [고침] {i}번째 조에 호가 하나뿐인데 '1.'을 붙였다 — 본문에 녹인다 [회의록]")
+    _ = parts
+
+
+def check_style(x, cfg, out):
+    blob = "\n".join(str(x.get(k) or "") for k in ("발문", "지문", "세트지문", "보기", "선지"))
+    if re.search(r"\d%", blob):
+        out.append("⑤ [고침] '%' 앞을 띄운다 — '20 %'(기출 155/155)")
+    if re.search(r"\d(km|kg|ml|mm|cm|m|g|L)\b", blob):
+        out.append("⑤ [참고] 단위 앞을 띄운다 — '10 km'")
+    if re.search(r"[A-Z가-힣甲乙丙丁戊0-9] ?~ ?[A-Z가-힣甲乙丙丁戊0-9]", blob):
+        out.append("⑤ [참고] 범위는 '～'(전각, 앞뒤 띄움) — 'A ～ E'")
+    if re.search(r"(?<![가-힣])(갑|병)(은|는|이|과|와)\s", blob) and "甲" not in blob:
+        out.append("⑤ [참고] 사람은 甲ㆍ乙ㆍ丙ㆍ丁ㆍ戊로")
+    for w in cfg["소재"]["금지낱말"]:
+        if w in blob:
+            out.append(f"⑤ [고침] 금지 소재 낱말 '{w}' — 각도ㆍ회전ㆍ방위는 배제 [회의록]")
+
+
+def run_model(run, n, x):
+    p = run / (x.get("모형") or f"모형/{n:02d}.py")
+    if not p.exists():
+        return None, f"모형 파일 없음({p.relative_to(run)})"
+    code = (
+        "import json,runpy,sys\n"
+        f"m=runpy.run_path({str(p)!r})\n"
+        "o={}\n"
+        "for k in ('답','보기','선지','모든해','오답값'):\n"
+        "    if k in m and callable(m[k]):\n"
+        "        v=m[k]()\n"
+        "        o[k]=list(v) if isinstance(v,(set,tuple)) else v\n"
+        "print(json.dumps(o,ensure_ascii=False,default=str))\n")
+    try:
+        r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60, cwd=str(run))
+    except subprocess.TimeoutExpired:
+        return None, "모형이 60초 안에 끝나지 않음"
+    if r.returncode:
+        return None, "모형 오류: " + r.stderr.strip().splitlines()[-1][:200]
+    return json.loads(r.stdout.strip().splitlines()[-1]), None
+
+
+def norm(v):
+    s = str(v).replace(",", "").replace(" ", "")
+    return s
+
+
+def nums_in(s):
+    return [float(m.replace(",", "")) for m in re.findall(r"-?\d[\d,]*(?:\.\d+)?", s or "")]
+
+
+def matches(val, opt):
+    """모형의 값이 선지 글과 맞는가."""
+    if isinstance(val, (list, tuple)):
+        o = norm(opt)
+        pos = 0
+        for v in val:
+            i = o.find(norm(v), pos)
+            if i < 0:
+                return False
+            pos = i + len(norm(v))
+        return True
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        ns = nums_in(opt)
+        return bool(ns) and abs(ns[0] - float(val)) < 1e-9
+    return norm(val) == norm(opt) or norm(val) in norm(opt).split("∣")
+
+
+def check_model(run, n, x, out):
+    need = x.get("갈래") in ("셈", "규칙", "선정", "퀴즈", "세뒤") or (x.get("보기") or "").strip()
+    if not need and not x.get("모형"):
+        return
+    res, err = run_model(run, n, x)
+    if err:
+        out.append(f"⑦ [고침] {err}")
+        return
+    ops = options_list(x["선지"])
+    ai = CIRC.index(x["정답"]) if x.get("정답") in CIRC else -1
+    if "보기" in res:
+        tv = {k: bool(v) for k, v in res["보기"].items()}
+        want = [k for k, v in tv.items() if v]
+        hit = [i for i, o in enumerate(ops) if sorted(parse_combo(o)) == sorted(want)]
+        if len(hit) != 1 or hit[0] != ai:
+            out.append(f"⑦ [고침] 모형의 보기 진위 {tv} → 참인 보기 {','.join(want) or '없음'}, 맞는 선지 {[CIRC[i] for i in hit]} ≠ 정답 {x.get('정답')}")
+        jv = x.get("보기진위") or {}
+        if jv and {k: bool(v) for k, v in jv.items()} != tv:
+            out.append("⑦ [고침] 문항의 보기진위와 모형의 보기()가 다르다")
+    if "선지" in res:
+        tv = [bool(v) for v in res["선지"]]
+        neg = "않은" in x["발문"] or "아닌" in x["발문"]
+        hit = [i for i, v in enumerate(tv) if (not v if neg else v)]
+        if hit != [ai]:
+            out.append(f"⑦ [고침] 모형의 선지 판정 {tv}({'부정' if neg else '긍정'} 발문) → 정답 후보 {[CIRC[i] for i in hit]} ≠ {x.get('정답')}")
+    if "답" in res and ai >= 0:
+        v = res["답"]
+        hit = [i for i, o in enumerate(ops) if matches(v, o)]
+        if hit != [ai]:
+            out.append(f"⑦ [고침] 모형의 답 {v!r} → 맞는 선지 {[CIRC[i] for i in hit]} ≠ 정답 {x.get('정답')}")
+    if "모든해" in res:
+        sols = res["모든해"]
+        if "가능한" in x["발문"]:
+            hit = [i for i, o in enumerate(ops) if any(matches(s, o) for s in sols)]
+            if hit != [ai]:
+                out.append(f"⑦ [고침] '가능한' 발문인데 조건을 만족하는 선지가 {[CIRC[i] for i in hit]}(정답 {x.get('정답')}). 해 {len(sols)}개")
+        else:
+            uniq = {json.dumps(s, ensure_ascii=False, sort_keys=True, default=str) for s in sols}
+            if len(uniq) != 1:
+                out.append(f"⑦ [고침] 조건을 만족하는 값이 {len(uniq)}가지 — 정답이 하나로 확정되지 않는다: {list(uniq)[:4]}")
+    if not any(k in res for k in ("보기", "선지", "답")):
+        out.append("⑦ [고침] 모형에 답()ㆍ보기()ㆍ선지() 가운데 하나가 없다")
+    else:
+        out.append("⑦ 모형 통과" if not any(l.startswith("⑦ [고침]") for l in out) else "")
+
+
+def check_item(run, plan_slot, cfg, x):
+    out = []
+    n = plan_slot["번호"]
+    for k in ("발문", "선지", "정답", "해설"):
+        if not x.get(k):
+            out.append(f"① [고침] '{k}' 없음")
+    ops = options_list(x.get("선지") or "")
+    if sum(1 for o in ops if o) != 5:
+        out.append("① [고침] 선지가 다섯이 아니다(① ～ ⑤ 줄마다 하나)")
+    if x.get("정답") != plan_slot["정답"]:
+        out.append(f"① [고침] 정답 {x.get('정답')} ≠ 자리표의 정답 {plan_slot['정답']}")
+    if plan_slot["응답 형식"].startswith("수치"):
+        ns = [nums_in(o)[0] if nums_in(o) else None for o in ops]
+        if None not in ns and ns != sorted(ns):
+            out.append("② [고침] 수치 선지는 오름차순(기출 87/89)")
+    if (x.get("보기") or "").strip():
+        b = bogi_dict(x["보기"])
+        if list(b) not in (list("ㄱㄴㄷ"), list("ㄱㄴㄷㄹ")):
+            out.append(f"② [고침] 보기 이름이 ㄱㄴㄷ(ㄹ) 차례가 아니다: {list(b)}")
+        combos = [parse_combo(o) for o in ops]
+        if any(not c for c in combos) and plan_slot["응답 형식"].startswith("합답"):
+            out.append("② [고침] 합답 선지가 'ㄱ, ㄴ' 꼴이 아니다")
+        elif combos and all(combos):
+            if combos != sorted(combos, key=combo_key):
+                out.append("② [고침] 합답 선지 차례 — 개수, 그다음 ㄱㄴㄷ 차례(기출 2022~2026 예외 0)")
+            if len({tuple(c) for c in combos}) != 5:
+                out.append("② [고침] 같은 조합 선지가 둘")
+            jv = x.get("보기진위")
+            if not jv:
+                out.append("② [고침] 보기진위 없음")
+            else:
+                want = sorted(k for k, v in jv.items() if v)
+                hit = [i for i, c in enumerate(combos) if sorted(c) == want]
+                if len(hit) != 1 or CIRC[hit[0]] != x.get("정답"):
+                    out.append(f"② [고침] 보기진위로 맞는 선지 {[CIRC[i] for i in hit]} ≠ 정답 {x.get('정답')}")
+    pj = (x.get("해설") or {}).get("정오판단") or []
+    if pj:
+        marks = [p.get("판정") for p in pj]
+        if not (x.get("보기") or "").strip() and len(pj) == 5:
+            neg = "않은" in x["발문"] or "아닌" in x["발문"]
+            hit = [i for i, m in enumerate(marks) if m == ("×" if neg else "○")]
+            if hit != [CIRC.index(x["정답"])] if x.get("정답") in CIRC else True:
+                out.append(f"③ [고침] 정오판단 {marks}이 정답 {x.get('정답')}과 맞지 않는다")
+        for i, p in enumerate(pj):
+            if not (p.get("근거위치") or "").strip():
+                out.append(f"⑨ [고침] 정오판단 {i + 1}번째에 근거위치 없음")
+    elif plan_slot["응답 형식"].startswith(("진술", "합답")):
+        out.append("⑨ [고침] 해설 정오판단 없음")
+    if x.get("갈래") in ("규칙", "선정", "퀴즈", "셈", "세뒤") and not (x.get("해설") or {}).get("풀이"):
+        out.append("⑨ [고침] 해설 풀이(걸음) 없음")
+    if x.get("갈래") in ("법조", "법적") or LAWHEAD.search(x.get("지문") or ""):
+        check_law(x, out)
+        if not x.get("출처"):
+            out.append("④ [고침] 법조문 출처(법령ㆍ조ㆍ주소) 없음")
+    check_style(x, cfg, out)
+    L = len(x.get("지문") or "")
+    lo, hi = plan_slot["길이"]["목표"]
+    if hi and not (lo <= L <= hi):
+        out.append(f"⑥ [참고] 지문 {L}자 — 목표 {lo}~{hi}자(닻 {plan_slot['길이']['닻']}자)")
+    if plan_slot["길이"].get("세트지문_목표") and x.get("세트지문"):
+        a, b = plan_slot["길이"]["세트지문_목표"]
+        Ls = len(x["세트지문"])
+        if not (a <= Ls <= b):
+            out.append(f"⑥ [참고] 세트 지문 {Ls}자 — 목표 {a}~{b}자")
+    check_model(run, n, x, out)
+    return [l for l in out if l]
+
+
+def round_checks(run, plan, cfg, items):
+    out = []
+    got = Counter(x.get("정답") for x in items.values())
+    if len(items) == plan["문항수"]:
+        want = Counter(s["정답"] for s in plan["자리"])
+        if got != want:
+            out.append(f"⑧ [고침] 정답 분포 {dict(got)} ≠ 자리표 {dict(want)}")
+    sci = [n for n, x in items.items() if x.get("분야") == "과학"]
+    if len(sci) > cfg["소재"]["과학_상한"]:
+        out.append(f"⑧ [고침] 과학 소재 {len(sci)}개 {sci} — 상한 {cfg['소재']['과학_상한']} [회의록]")
+    laws = Counter()
+    for n, x in items.items():
+        for s in x.get("출처") or []:
+            m = re.match(r"\s*([^\s,(]+법)", s.get("자료", ""))
+            if m and x.get("갈래") in ("법조", "법적"):
+                laws[m.group(1)] += 1
+    for k, v in laws.items():
+        if v > 1:
+            out.append(f"⑧ [고침] 같은 법령 '{k}'을 {v}번 씀")
+    sets = plan.get("세트") or []
+    if len(sets) == 2 and all(all(n in items for n in s) for s in sets):
+        tot = [len(items[s[0]].get("세트지문") or "") + len(items[s[1]].get("지문") or "") for s in sets]
+        r = max(tot) / max(1, min(tot))
+        if r < 1.1:
+            out.append(f"⑥ [참고] 두 세트 길이 {tot} — 한쪽이 길면 다른 쪽을 짧게 [회의록](기출 2024ㆍ2026 1.15ㆍ1.45)")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run")
+    ap.add_argument("nums", nargs="*", type=int)
+    ap.add_argument("--dir", default="draft")
+    a = ap.parse_args()
+    run = run_dir(a.run)
+    plan = load_json(run / "plan.json")
+    cfg = config(plan["트랙"])
+    slots = {s["번호"]: s for s in plan["자리"]}
+    items = {}
+    for p in sorted((run / a.dir).glob("[0-9][0-9].json")):
+        items[int(p.stem)] = load_json(p)
+    nums = a.nums or sorted(items)
+    nfix = 0
+    for n in nums:
+        if n not in items:
+            print(f"{n:02d}  (문항 없음)")
+            continue
+        x = items[n]
+        x.setdefault("갈래", slots[n]["갈래"])
+        lines = check_item(run, slots[n], cfg, x)
+        fix = [l for l in lines if "[고침]" in l]
+        nfix += len(fix)
+        print(f"{n:02d} {slots[n]['갈래']} — " + ("통과" if not fix else f"고침 {len(fix)}"))
+        for l in lines:
+            print("   " + l)
+    rc = round_checks(run, plan, cfg, items)
+    if rc:
+        print("회차")
+        for l in rc:
+            print("   " + l)
+        nfix += sum("[고침]" in l for l in rc)
+    print(f"— [고침] {nfix}")
+    sys.exit(1 if nfix else 0)
+
+
+if __name__ == "__main__":
+    main()
