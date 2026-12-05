@@ -1,0 +1,13 @@
+# 기출 원문과 그 파생 — 커밋하지 않는다(START.md 1절대로 프로젝트 파일에서 다시 만든다)
+refs/xlsx/
+refs/기출*.jsonl
+refs/기출*.txt
+refs/갈래.json
+runs/*/packets/
+runs/*/audit/
+
+# 실행 중 생기는 것
+__pycache__/
+*.pyc
+backup/
+.env
