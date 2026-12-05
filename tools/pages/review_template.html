@@ -432,6 +432,7 @@ textarea:focus { outline: 2px solid var(--pen); outline-offset: -1px; border-col
     $("meta").innerHTML =
       '<span class="chip stage">' + (q.stage === "초안" ? "초안 원문" : "수정본") + "</span>" +
       '<span class="chip">' + esc(q.type) + "</span>" +
+      (q.anchor ? '<span class="chip" title="이 자리의 참고 기출(닻)">참고 기출 ' + esc(q.anchor) + "</span>" : "") +
       (q.topic ? '<span class="chip">' + esc(q.topic) + "</span>" : "") +
       (q.area ? '<span class="chip">' + esc(q.area) + "</span>" : "") +
       (q.level ? '<span class="chip" title="출제자 표기 난이도">' + esc(q.level) + "</span>" : "") +
@@ -627,7 +628,7 @@ textarea:focus { outline: 2px solid var(--pen); outline-offset: -1px; border-col
       return '<tr data-i="' + i + '" class="' + (setStart ? "setgap" : "") + '" tabindex="0">' +
         '<td class="n">' + q.n + "</td>" +
         '<td><span class="tp">' + esc(q.type) + "</span>" + (q.kind && q.kind !== q.type ? '<span class="rg">발문 기준 ' + esc(q.kind) + "</span>" : "") + "</td>" +
-        "<td>" + esc(q.topic) + (q.set ? '<span class="rg">' + esc(q.set.range) + " 세트</span>" : "") + "</td>" +
+        "<td>" + esc(q.topic) + (q.set ? '<span class="rg">' + esc(q.set.range) + " 세트</span>" : "") + (q.anchor ? '<span class="rg">참고 기출 ' + esc(q.anchor) + "</span>" : "") + "</td>" +
         '<td class="muted">' + esc(q.area) + "</td>" +
         '<td class="lv">' + esc(q.level) + "</td>" +
         '<td><span class="' + (ls.cls === "ok" ? "" : ls.cls === "bad" ? "st-fix" : "st-warn") + '">' + q.len.toLocaleString() + "자</span>" +

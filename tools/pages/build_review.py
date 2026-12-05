@@ -65,8 +65,12 @@ for n in range(1, plan["문항수"] + 1):
     st_info = None
     if st:
         st_info = {"range": f"{st[0]}～{st[-1]}", "way": "같음", "ownFrom": 0}
+    aid = s["닻"]
+    m = re.match(r"(\d{4})-([A-Z0-9]+)-(\d+)", aid)
+    exam = {"SJ5": "5급", "SJW": "외교관", "SJ7": "7급", "SJ7A": "7급 추가채용", "SJ7P": "7급 모의", "SJ7X": "7급 예시", "SJM": "민경채"}
+    anchor = f"{m.group(1)}년 {exam.get(m.group(2), m.group(2))} {int(m.group(3))}번" if m else aid
     items.append({
-        "n": n, "stage": "최종본", "type": s["갈래"], "kind": s["갈래"], "topic": x.get("소재", ""), "area": x.get("분야", ""),
+        "n": n, "anchor": anchor, "stage": "최종본", "type": s["갈래"], "kind": s["갈래"], "topic": x.get("소재", ""), "area": x.get("분야", ""),
         "level": s["등급"], "pts": s["배점"], "stem": x["발문"], "passage": passage, "box": x.get("보기") or "", "opts": x["선지"],
         "key": x["정답"],
         "verdicts": [{"v": j.get("판정"), "d": j.get("설명", ""), "loc": j.get("근거위치", "")} for j in h.get("정오판단") or []],
