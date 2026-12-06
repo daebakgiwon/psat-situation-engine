@@ -460,6 +460,16 @@ def round_checks(run, plan, cfg, items):
         need = cfg["창의"]["법_상황_하한"]
         if len(box) < need:
             out.append(f"⑧ {lv()} 법 자리 <상황> 박스 {len(box)}개 {box} — {need}개 이상(기출 5급 2024ㆍ2025 둘, 2026 셋). 조문은 그대로 두고 <상황>을 새로 짠다(집필기준 2-3)")
+    tg = (cfg.get("소재") or {}).get("텍스트_고루")
+    if tg and len(items) == plan["문항수"]:
+        ts = [n for n in tg["자리"] if n in items]
+        old_era = [n for n in ts if any(w in (items[n].get("지문") or "") + (items[n].get("세트지문") or "") + (items[n].get("소재") or "")
+                                       for w in tg["옛시대_낱말"])]
+        if len(old_era) > tg["옛시대_상한"]:
+            out.append(f"⑧ [고침] 텍스트ㆍ세트 자리 {ts} 가운데 옛 시대(조선 등) 소재가 {old_era} — {tg['옛시대_상한']}개까지(기출 5급 2022～2026 20개 중 0～1, 사용자 2026-12-06)")
+        kinds = {items[n].get("분야") for n in ts}
+        if len(kinds) < tg["분야_가짓수_하한"]:
+            out.append(f"⑧ [고침] 텍스트ㆍ세트 자리 분야가 {sorted(k or '?' for k in kinds)}뿐 — {tg['분야_가짓수_하한']}가지 이상(경제ㆍ행정ㆍ생활ㆍ환경ㆍ기술 등, 기출은 경제ㆍ행정 제도가 가장 많다)")
     sci = [n for n, x in items.items() if x.get("분야") == "과학"]
     if len(sci) > cfg["소재"]["과학_상한"]:
         out.append(f"⑧ [고침] 과학 소재 {len(sci)}개 {sci} — 상한 {cfg['소재']['과학_상한']} [회의록]")
