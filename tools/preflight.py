@@ -344,6 +344,19 @@ def order_check(ops, out, ctx=""):
             out.append("② [참고] 짝 선지가 오름차순이 아니다 — 왼쪽 값, 같으면 오른쪽 값 차례로(기출 11/16)")
 
 
+def creative_check(n, cfg, x, out):
+    """창의성(집필기준 2-3, 사용자 2026-12-06): 1순위 자리는 이름난 퍼즐 틀을 쓰지 않고 '착상'을 적는다."""
+    cr = cfg.get("창의") or {}
+    first = n in (cr.get("1순위") or [])
+    txt = " ".join(str(x.get(k) or "") for k in ("소재", "틀", "지문", "발문"))
+    hit = [w for w in cr.get("이름난_퍼즐") or [] if w in txt]
+    if hit:
+        out.append(f"⑤ {lv() if first else '[참고]'} 이름난 퍼즐 틀({', '.join(hit)}) — "
+                   + ("1순위 자리는 새 규칙 구조로 다시 짠다" if first else "같은 회차ㆍ기출과 겹치지 않는지 본다"))
+    if first and not str((x.get("설계메모") or {}).get("착상") or "").strip():
+        out.append(f"⑤ {lv()} 설계메모 '착상' 없음 — 이 문항에서만 쓰는 열쇠를 한 문장으로(닻의 열쇠를 이름만 바꾼 것이면 다시 짠다)")
+
+
 def check_item(run, plan_slot, cfg, x):
     out = []
     n = plan_slot["번호"]
@@ -359,6 +372,7 @@ def check_item(run, plan_slot, cfg, x):
         ns = [nums_in(o)[0] if nums_in(o) else None for o in ops]
         if None not in ns and ns != sorted(ns):
             out.append("② [고침] 수치 선지는 오름차순(기출 87/89)")
+    creative_check(n, cfg, x, out)
     order_check(ops, out, " ".join(x.get(k) or "" for k in ("지문", "발문", "보기", "세트지문")))
     if (x.get("보기") or "").strip():
         b = bogi_dict(x["보기"])
@@ -437,6 +451,12 @@ def round_checks(run, plan, cfg, items):
             worst = max(worst, r)
         if worst > cfg["정답"]["연속_상한"]:
             out.append(f"⑧ {lv()} 같은 정답 번호가 {worst}번 잇달아 나온다 — 상한 {cfg['정답']['연속_상한']}")
+    if len(items) == plan["문항수"] and (cfg.get("창의") or {}).get("법_상황_하한"):
+        law = [s["번호"] for s in plan["자리"] if s["갈래"] in ("법조", "법적", "법글")]
+        box = [n for n in law if n in items and ("<상황>" in (items[n].get("발문") or "") or "[상자:<상황>]" in (items[n].get("지문") or ""))]
+        need = cfg["창의"]["법_상황_하한"]
+        if len(box) < need:
+            out.append(f"⑧ {lv()} 법 자리 <상황> 박스 {len(box)}개 {box} — {need}개 이상(기출 5급 2024ㆍ2025 둘, 2026 셋). 조문은 그대로 두고 <상황>을 새로 짠다(집필기준 2-3)")
     sci = [n for n, x in items.items() if x.get("분야") == "과학"]
     if len(sci) > cfg["소재"]["과학_상한"]:
         out.append(f"⑧ [고침] 과학 소재 {len(sci)}개 {sci} — 상한 {cfg['소재']['과학_상한']} [회의록]")
