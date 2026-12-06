@@ -77,7 +77,7 @@ for n in range(1, plan["문항수"] + 1):
         "form": "", "subArea": x.get("틀", ""), "hType": s["응답 형식"],
         "noteTitle": "풀이", "notes": walk,
         "diffP": [["=", passage]], "diffO": [["=", "\n".join(t for t in (x.get("보기") or "", x["선지"]) if t.strip())]],
-        "changes": fixes.get(str(n), []), "facts": facts,
+        "changes": ([c] if isinstance((c := fixes.get(str(n), [])), str) else c), "facts": facts,
         "blind": {"ok": bool(ans) and all(a == x["정답"] for a in ans), "ans": ", ".join(map(str, ans)),
                   "conf": min(b.get("확신") or [0]) if b.get("확신") else None},
         "len": L, "ratio": 1, "range": [lo, hi] if hi else None, "rangeKey": s["갈래"], "set": st_info,
