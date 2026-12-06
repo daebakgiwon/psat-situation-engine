@@ -325,6 +325,11 @@ def order_check(ops, out):
         v = [o.replace(" ", "") for o in s]
         if v != sorted(v, key=lambda t: (t.count(","), t)) and v != sorted(v):
             out.append("② [고침] 기호 선지는 A～E 차례(기출 5/5)")
+    elif not any(re.match(r"^[ㄱㄴㄷㄹ](,|$)", o) for o in s) and not all(len(o) <= 12 for o in s):
+        L = [len(re.sub(r"\s", "", o)) for o in s]
+        inv = sum(1 for i in range(5) for j in range(i + 1, 5) if L[i] > L[j])
+        if inv > 2:
+            out.append(f"② [참고] 글 선지 길이 {L} — 짧은 것부터 놓는다(기출 역전 평균 2.6, 우리 {inv}). 정답 자리는 그대로 두고 오답끼리 바꾼다")
     elif all("∣" in o for o in s):
         v = [tuple(nums_in(o)[:2]) for o in s]
         if all(len(t) == 2 for t in v) and v != sorted(v):
