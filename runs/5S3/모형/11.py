@@ -1,48 +1,46 @@
-# 11번 모형 — 서랍 자물쇠 비밀번호 맞히기
-# 비밀번호: 1 ～ 6 가운데 서로 다른 숫자 3개를 늘어놓은 세 자리 수.
-# 입력한 수(서로 다른 숫자 3개)에 대해 자물쇠는
-#   맞음 = 숫자와 자리가 모두 같은 것의 개수, 있음 = 비밀번호에 있는 숫자이지만 자리가 다른 것의 개수
-# 를 알려 준다.
-from itertools import permutations, product
+# 11번 모형 — 사다리 타기. 세로줄 1 ～ 4번, 이웃한 두 세로줄 사이에 가로줄(높이가 모두 다름).
+# 위에서부터 가로줄을 만날 때마다 그 가로줄이 잇는 두 세로줄의 사람이 자리를 맞바꾼다.
+# 甲 ～ 丁은 1 ～ 4번에서 출발. 도착 번호를 본다.
+from itertools import product, combinations
 
-숫자 = "123456"
-조건 = {"입력서로다름": True}
-
-
-def 번호들():
-    return ["".join(p) for p in permutations(숫자, 3)]
+사람 = "甲乙丙丁"
+조건 = {"이웃줄만": True}
+최대 = 6   # 가로줄 수 6개까지 모두 나열(보기 판정에 필요한 것은 4개까지)
 
 
-def 입력들():
-    if 조건["입력서로다름"]:
-        return ["".join(p) for p in permutations(숫자, 3)]
-    return ["".join(p) for p in product(숫자, repeat=3)]
+def 가로줄들():
+    if 조건["이웃줄만"]:
+        return [(i, i + 1) for i in range(4 - 1)]
+    return list(combinations(range(4), 2))
 
 
-def 알림(번호, 입력):
-    맞음 = sum(a == b for a, b in zip(번호, 입력))
-    있음 = sum(1 for i, x in enumerate(입력) if x != 번호[i] and x in 번호)
-    return (맞음, 있음)
+def 도착(줄들):
+    """줄들: 위에서부터 차례로 그어진 가로줄 (왼쪽 세로줄, 오른쪽 세로줄). 사람별 도착 번호(0부터)."""
+    자리 = list(range(4))          # 자리[세로줄] = 지금 그 세로줄에 있는 사람
+    for a, b in 줄들:
+        자리[a], 자리[b] = 자리[b], 자리[a]
+    return {자리[k]: k for k in range(4)}
+
+
+def 사다리(n):
+    return [list(s) for s in product(가로줄들(), repeat=n)]
 
 
 def 보기():
-    B = 번호들()
-    # ㄱ. 어떤 수를 입력하여 '맞음 0, 있음 3'이면 비밀번호로 가능한 수는 하나뿐이다.
-    ㄱ = all(len([b for b in B if 알림(b, x) == (0, 3)]) == 1
-            for x in 입력들() if any(알림(b, x) == (0, 3) for b in B))
-    # ㄴ. 123 → (1, 0), 145 → (1, 2)이면 비밀번호는 154이다.
-    후보 = [b for b in B if 알림(b, "123") == (1, 0) and 알림(b, "145") == (1, 2)]
-    ㄴ = bool(후보) and all(b == "154" for b in 후보)
-    # ㄷ. 123 → (0, 1)이면 456을 입력할 때 '있음'은 1 이상이다.
-    후보 = [b for b in B if 알림(b, "123") == (0, 1)]
-    ㄷ = all(알림(b, "456")[1] >= 1 for b in 후보)
-    # ㄹ. 자물쇠가 '맞음 2, 있음 1'을 알려 주는 일은 없다.
-    ㄹ = not any(알림(b, x) == (2, 1) for b in B for x in 입력들())
+    # ㄱ. 가로줄이 2개이면, 출발한 번호와 같은 번호에 도착하는 사람이 반드시 있다.
+    ㄱ = all(any(도착(s)[p] == p for p in range(4)) for s in 사다리(2))
+    # ㄴ. 가로줄이 3개이면, 출발한 번호와 다른 번호에 도착하는 사람이 반드시 있다.
+    ㄴ = all(any(도착(s)[p] != p for p in range(4)) for s in 사다리(3))
+    # ㄷ. 甲이 4번에 도착하려면 가로줄이 4개 이상 있어야 한다.
+    ㄷ = all(n >= 4 for n in range(최대 + 1) for s in 사다리(n) if 도착(s)[0] == 3)
+    # ㄹ. 甲이 4번에, 丁이 1번에 도착했다면 가로줄은 5개 이상이다.
+    된다 = [n for n in range(최대 + 1) for s in 사다리(n) if 도착(s)[0] == 3 and 도착(s)[3] == 0]
+    ㄹ = bool(된다) and min(된다) >= 5
     return {"ㄱ": ㄱ, "ㄴ": ㄴ, "ㄷ": ㄷ, "ㄹ": ㄹ}
 
 
 if __name__ == "__main__":
     print(보기())
-    B = 번호들()
-    print("ㄱ 반례(123 → 0,3):", [b for b in B if 알림(b, "123") == (0, 3)])
-    print("ㄷ 반례:", [b for b in B if 알림(b, "123") == (0, 1) and 알림(b, "456")[1] == 0])
+    print("ㄱ 반례:", [s for s in 사다리(2) if all(도착(s)[p] != p for p in range(4))][:2])
+    print("ㄷ 반례:", [s for s in 사다리(3) if 도착(s)[0] == 3])
+    print("ㄹ 최소:", [s for s in 사다리(5) if 도착(s)[0] == 3 and 도착(s)[3] == 0][:3])
