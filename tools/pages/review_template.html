@@ -172,6 +172,9 @@ details.facts summary { cursor: pointer; font-weight: 600; }
 .verdicts .vo { font-family: var(--serif); color: var(--muted); font-size: 14px; word-break: keep-all; overflow-wrap: anywhere; }
 .verdicts .vd { grid-column: 3; word-break: keep-all; overflow-wrap: anywhere; }
 .verdicts li.hit { background: var(--chip); border-radius: 6px; padding: 6px 4px; margin: -6px -4px; }
+.notes table.ntab { border-collapse: collapse; margin: 4px 0 14px; font-size: 14px; }
+.notes table.ntab th, .notes table.ntab td { border: 1px solid #ccc; padding: 4px 8px; text-align: center; }
+.notes table.ntab th { background: #f3f3f3; }
 .notes p { margin: 0 0 10px; max-width: 46em; word-break: keep-all; overflow-wrap: anywhere; }
 
 /* note panel */
@@ -485,6 +488,14 @@ textarea:focus { outline: 2px solid var(--pen); outline-offset: -1px; border-col
           '<p class="h2d">↳ ' + esc(v.d) + "</p>" + (v.loc ? '<p class="h2l">(근거 위치: ' + esc(v.loc) + ")</p>" : "") + "</li>";
       }).join("") + "</ol></div>";
   }
+  function noteHtml(p) {
+    const t = String(p);
+    if (t.trim().startsWith("|") && t.indexOf("\n|---") > 0) {
+      const rows = t.trim().split("\n").filter((r, i) => i !== 1).map((r) => r.trim().slice(1, -1).split("|").map((c) => c.trim()));
+      return '<table class="ntab">' + rows.map((r, i) => "<tr>" + r.map((c) => (i ? "<td>" : "<th>") + esc(c) + (i ? "</td>" : "</th>")).join("") + "</tr>").join("") + "</table>";
+    }
+    return "<p>" + esc(t) + "</p>";
+  }
   function renderKey(q) {
     if (q.form === "v2") return renderKeyV2(q);
     const boxed = !!String(q.box).trim();
@@ -493,13 +504,14 @@ textarea:focus { outline: 2px solid var(--pen); outline-offset: -1px; border-col
     $("v-key").innerHTML =
       '<div class="answer"><span class="big">' + esc(q.key) + '</span><span class="chip">정답</span>' +
       (q.level ? '<span class="chip">난이도 ' + esc(q.level) + "</span>" : "") + "</div>" +
+      (q.solveFirst && q.notes.length ? '<h3 class="sub" style="margin-top:20px">풀이</h3><div class="notes">' + q.notes.map(noteHtml).join("") + "</div>" : "") +
       '<ul class="verdicts">' + q.verdicts.map((v, i) => {
         const hit = !boxed && labels[i] === q.key;
         return '<li class="' + (hit ? "hit" : "") + '"><span class="lab">' + labels[i] + '</span><span class="vv ' + (v.v === "○" ? "o" : "x") + '">' + esc(v.v) +
           '</span><span class="vo">' + marks(esc(src[i] || "")) + '</span><span class="vd">' + esc(v.d) + "</span></li>";
       }).join("") + "</ul>" +
-      (q.notes.length ? '<h3 class="sub" style="margin-top:28px">출제자 논평' + (q.noteTitle ? " · " + esc(q.noteTitle) : "") + '</h3><div class="notes">' +
-        q.notes.map((p) => "<p>" + esc(p) + "</p>").join("") + "</div>" : "");
+      (q.notes.length && !q.solveFirst ? '<h3 class="sub" style="margin-top:28px">' + (q.plainNotes ? esc(q.noteTitle || "풀이") : "출제자 논평" + (q.noteTitle ? " · " + esc(q.noteTitle) : "")) + '</h3><div class="notes">' +
+        q.notes.map(noteHtml).join("") + "</div>" : "");
   }
 
   function setView(v) {

@@ -59,7 +59,7 @@ for n in range(1, plan["문항수"] + 1):
             facts.append({"v": "부합", "item": q, "basis": "", "src": src.get("자료", "")})
         if not src.get("인용"):
             facts.append({"v": "", "item": src.get("자료", ""), "basis": "", "src": src.get("url", "")})
-    walk = list(h.get("풀이") or [])
+    walk = ([h["표"]] if h.get("표") else []) + list(h.get("풀이") or [])
     if h.get("빠른길"):
         walk.append("빠른 길: " + h["빠른길"])
     st_info = None
@@ -75,7 +75,8 @@ for n in range(1, plan["문항수"] + 1):
         "key": x["정답"],
         "verdicts": [{"v": j.get("판정"), "d": j.get("설명", ""), "loc": j.get("근거위치", "")} for j in h.get("정오판단") or []],
         "form": "", "subArea": x.get("틀", ""), "hType": s["응답 형식"],
-        "noteTitle": "풀이", "notes": walk,
+        "noteTitle": "풀이", "notes": walk, "plainNotes": True,
+        "solveFirst": s["갈래"] in ("퀴즈", "규칙", "셈", "선정", "세뒤"),
         "diffP": [["=", passage]], "diffO": [["=", "\n".join(t for t in (x.get("보기") or "", x["선지"]) if t.strip())]],
         "changes": ([c] if isinstance((c := fixes.get(str(n), [])), str) else c), "facts": facts,
         "blind": {"ok": bool(ans) and all(a == x["정답"] for a in ans), "ans": ", ".join(map(str, ans)),

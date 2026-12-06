@@ -38,10 +38,11 @@ def main():
         paper += [render_item(x, num=n, set_text=st), ""]
         h = x.get("해설") or {}
         sol += [f"## {n}번 ({s['갈래']}, {s['배점']}점) 정답 {x['정답']}", ""]
-        for i, p in enumerate(h.get("정오판단") or []):
-            sol.append(f"- {p.get('판정')} {p.get('설명')} ({p.get('근거위치')})")
-        for st_ in h.get("풀이") or []:
-            sol.append(f"  {st_}")
+        # 퀴즈ㆍ계산ㆍ선정은 풀이(표ㆍ경우)를 먼저, 판정은 뒤에 짧게(조교 피드백 T1, 2026-12-06)
+        solve_first = s["갈래"] in ("퀴즈", "규칙", "셈", "선정", "세뒤")
+        ver = [f"- {p.get('판정')} {p.get('설명')} ({p.get('근거위치')})" for p in h.get("정오판단") or []]
+        walk = ([h["표"], ""] if h.get("표") else []) + [f"  {st_}" for st_ in h.get("풀이") or []]
+        sol += (walk + ver) if solve_first else (ver + walk)
         if h.get("빠른길"):
             sol.append(f"- 빠른 길: {h['빠른길']}")
         sol.append("")
