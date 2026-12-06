@@ -311,7 +311,7 @@ def check_sources(x, out):
 NAMES = "甲乙丙丁戊己庚辛壬癸"
 
 
-def order_check(ops, out):
+def order_check(ops, out, ctx=""):
     """선지 차례(v0.3, 사용자 2026-12-06 '오름차순이 어색하지 않으면 오름차순'): 기출 5급 2022~2026에서
     수치 52/62, 甲乙丙 9/9, A～E 5/5, 짝(∣) 11/16이 오름차순. 이름ㆍ기호는 [고침], 짝은 [참고]."""
     s = [o.strip() for o in ops if o]
@@ -329,7 +329,15 @@ def order_check(ops, out):
         L = [len(re.sub(r"\s", "", o)) for o in s]
         inv = sum(1 for i in range(5) for j in range(i + 1, 5) if L[i] > L[j])
         if inv > 2:
-            out.append(f"② [참고] 글 선지 길이 {L} — 짧은 것부터 놓는다(기출 역전 평균 2.6, 우리 {inv}). 정답 자리는 그대로 두고 오답끼리 바꾼다")
+            out.append(f"② {lv()} 글 선지 길이 {L} — 짧은 것부터 놓는다(기출 역전 평균 2.6, 우리 {inv}). "
+                       "python3 tools/reorder.py <회차>가 정답 자리까지 옮겨 맞춘다(분포는 config 번호별_범위 안)")
+        if not re.search(f"[{''.join(NAMES)}]", ctx or ""):
+            seq = []
+            for ch in re.findall(f"[{''.join(NAMES)}]", " ".join(s)):
+                if ch not in seq:
+                    seq.append(ch)
+            if seq and "".join(seq) != "".join(NAMES)[:len(seq)]:
+                out.append(f"② {lv()} 선지 속 사람 이름이 {''.join(seq)} 차례 — 처음 나오는 차례대로 甲乙丙…(기출 5급 2020～2026 14/14). tools/reorder.py가 고친다")
     elif all("∣" in o for o in s):
         v = [tuple(nums_in(o)[:2]) for o in s]
         if all(len(t) == 2 for t in v) and v != sorted(v):
@@ -351,7 +359,7 @@ def check_item(run, plan_slot, cfg, x):
         ns = [nums_in(o)[0] if nums_in(o) else None for o in ops]
         if None not in ns and ns != sorted(ns):
             out.append("② [고침] 수치 선지는 오름차순(기출 87/89)")
-    order_check(ops, out)
+    order_check(ops, out, " ".join(x.get(k) or "" for k in ("지문", "발문", "보기", "세트지문")))
     if (x.get("보기") or "").strip():
         b = bogi_dict(x["보기"])
         if list(b) not in (list("ㄱㄴㄷ"), list("ㄱㄴㄷㄹ")):
@@ -417,6 +425,18 @@ def round_checks(run, plan, cfg, items):
         want = Counter(s["정답"] for s in plan["자리"])
         if got != want:
             out.append(f"⑧ [고침] 정답 분포 {dict(got)} ≠ 자리표 {dict(want)}")
+    if len(items) == plan["문항수"]:
+        lo, hi = cfg["정답"].get("번호별_범위", [cfg["정답"]["번호별"] - 2, cfg["정답"]["번호별"] + 2])
+        bad = [f"{k} {got[k]}개" for k in "①②③④⑤" if not lo <= got[k] <= hi]
+        if bad:
+            out.append(f"⑧ {lv()} 정답 개수 {', '.join(bad)} — 번호마다 {lo}～{hi}개(기출)")
+        seq = [items[n].get("정답") for n in sorted(items)]
+        r, worst = 1, 1
+        for i in range(1, len(seq)):
+            r = r + 1 if seq[i] == seq[i - 1] else 1
+            worst = max(worst, r)
+        if worst > cfg["정답"]["연속_상한"]:
+            out.append(f"⑧ {lv()} 같은 정답 번호가 {worst}번 잇달아 나온다 — 상한 {cfg['정답']['연속_상한']}")
     sci = [n for n, x in items.items() if x.get("분야") == "과학"]
     if len(sci) > cfg["소재"]["과학_상한"]:
         out.append(f"⑧ [고침] 과학 소재 {len(sci)}개 {sci} — 상한 {cfg['소재']['과학_상한']} [회의록]")
