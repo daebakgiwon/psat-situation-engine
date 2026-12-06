@@ -350,9 +350,12 @@ def creative_check(n, cfg, x, out):
     first = n in (cr.get("1순위") or [])
     txt = " ".join(str(x.get(k) or "") for k in ("소재", "틀", "지문", "발문"))
     hit = [w for w in cr.get("이름난_퍼즐") or [] if w in txt]
-    if hit:
-        out.append(f"⑤ {lv() if first else '[참고]'} 이름난 퍼즐 틀({', '.join(hit)}) — "
-                   + ("1순위 자리는 새 규칙 구조로 다시 짠다" if first else "같은 회차ㆍ기출과 겹치지 않는지 본다"))
+    twist = (x.get("설계메모") or {}).get("비틂") or []
+    if isinstance(twist, str):
+        twist = [t for t in re.split(r"[;\n]", twist) if t.strip()]
+    if hit and len(twist) < 2:
+        out.append(f"⑤ {lv() if first else '[참고]'} 이름난 퍼즐({', '.join(hit)})을 비틂 없이 씀 — 설계메모 '비틂'에 둘 이상"
+                   "(묻는 것 바꾸기ㆍ규칙 하나 비틀기ㆍ결과에서 거꾸로ㆍ생활 말로 옮기기ㆍ선지 꼴 바꾸기, 기출 12/48이 이렇게 씀)")
     if first and not str((x.get("설계메모") or {}).get("착상") or "").strip():
         out.append(f"⑤ {lv()} 설계메모 '착상' 없음 — 이 문항에서만 쓰는 열쇠를 한 문장으로(닻의 열쇠를 이름만 바꾼 것이면 다시 짠다)")
 

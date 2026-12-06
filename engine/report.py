@@ -72,7 +72,8 @@ def main():
         wb.save(out / f"{plan['시험']}.xlsx")
     except ImportError:
         print("(openpyxl 이 없어 엑셀은 건너뜀)")
-    blind = sorted((run / "점검").glob("*.json"))
+    blind = [p for p in sorted((run / "점검").glob("*.json"))
+             if isinstance(load_json(p), list) and all(isinstance(r, dict) for r in load_json(p))]   # fixes.json 같은 것은 뺀다
     last = load_json(blind[-1]) if blind else []
     rep = [f"# {plan['시험']} 리포트", "",
            f"- 문항 {len(have)}/{plan['문항수']}, 갈래 {dict(Counter(s['갈래'] for s in plan['자리']))}",
