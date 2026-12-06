@@ -1,65 +1,50 @@
-# 13번 모형 — 마을 투표 결과에서 투표자 추론
-# 甲 ～ 戊 5명이 A, B, C 세 안에 1 ～ 3순위를 매긴다.
-# 1차: 각자 1순위 안에 투표, 3표 이상이면 채택. 아니면 가장 적게 얻은 안을 빼고 2차 투표,
-# 각자 남은 두 안 가운데 순위가 높은 안에 투표, 많이 얻은 안 채택.
-# <상황>: 2차 투표에서 B안 채택. 甲 3순위 C, 乙 2순위 C, 丙 1순위 A,
-#        丁의 3순위 안은 2차 투표에 오르지 못함, 戊는 2차에서 채택되지 않은 안에 투표.
-from itertools import permutations, product
+# 13번 모형 — 익명 대화방의 '읽지 않은 사람 수'로 메시지를 올린 사람 되짚기
+# 乙 ～ 戊가 메시지 1 ～ 6을 올렸다(모두 하나 이상). 甲이 들어가 본 수: 0, 1, 1, 2, 3, 3.
+# 사람마다 '마지막으로 읽은 메시지 번호' R(0 ～ 6)을 둔다. 메시지 k의 수 = R < k 인 사람 수.
+# 메시지를 올린 사람은 그때 대화방에 있었으므로 그 메시지까지 읽었다(R ≥ k). 甲은 지금 들어가 있어 R = 6.
+from itertools import product
 
-사람 = "甲乙丙丁戊"
-순위표 = list(permutations("ABC"))
-조건 = {"B채택": True, "甲": True, "乙": True, "丙": True, "丁": True, "戊": True}
-
-
-def 투표(표):
-    첫 = [p[0] for p in 표]
-    수 = {x: 첫.count(x) for x in "ABC"}
-    if max(수.values()) >= 3:
-        return None  # 1차에서 채택 — 2차 투표가 없다
-    빠진 = min(수, key=수.get)  # 3표 이상이 없으면 2ㆍ2ㆍ1 뿐이라 가장 적은 안은 하나
-    남은 = [x for x in "ABC" if x != 빠진]
-    둘째 = [min(남은, key=p.index) for p in 표]
-    채택 = max(남은, key=둘째.count)
-    return 첫, 둘째, 채택, 빠진
+사람 = "乙丙丁戊"
+표시 = [0, 1, 1, 2, 3, 3]
+조건 = {"표시 수": True, "모두 하나 이상": True, "乙 잇달아": True, "丁 모두 0": True, "戊 두 개 떨어짐": True}
 
 
 def 경우들():
     out = []
-    for 표 in product(순위표, repeat=5):
-        r = 투표(표)
-        if r is None:
+    for s in product(range(4), repeat=6):            # s[k] = 메시지 k+1을 올린 사람
+        if 조건["모두 하나 이상"] and set(s) != set(range(4)):
             continue
-        첫, 둘째, 채택, 빠진 = r
-        if 조건["B채택"] and 채택 != "B":
+        if 조건["乙 잇달아"] and not any(s[k] == 0 and s[k + 1] == 0 for k in range(5)):
             continue
-        if 조건["甲"] and 표[0][2] != "C":
+        if 조건["丁 모두 0"] and any(표시[k] != 0 for k in range(6) if s[k] == 2):
             continue
-        if 조건["乙"] and 표[1][1] != "C":
-            continue
-        if 조건["丙"] and 표[2][0] != "A":
-            continue
-        if 조건["丁"] and 표[3][2] != 빠진:
-            continue
-        if 조건["戊"] and 둘째[4] == 채택:
-            continue
-        out.append((표, 첫, 둘째))
+        if 조건["戊 두 개 떨어짐"]:
+            m = [k for k in range(6) if s[k] == 3]
+            if len(m) != 2 or m[1] - m[0] == 1:
+                continue
+        낮 = [max([k + 1 for k in range(6) if s[k] == p] or [0]) for p in range(4)]
+        for R in product(*[range(낮[p], 7) for p in range(4)]):
+            수 = [sum(1 for r in R if r < k) for k in range(1, 7)]   # 甲(R = 6)은 세지 않는다
+            if 조건["표시 수"] and 수 != 표시:
+                continue
+            out.append((s, R))
     return out
 
 
 def 모든해():
-    해 = []
-    for 표, 첫, 둘째 in 경우들():
-        바꾼 = [사람[i] for i in range(5) if 첫[i] != 둘째[i]]
-        해.append(바꾼[0] if len(바꾼) == 1 else "".join(바꾼))
-    return 해
+    return sorted({사람[s[2]] for s, R in 경우들()})
 
 
 def 답():
-    s = set(모든해())
-    return s.pop() if len(s) == 1 else sorted(s)
+    h = 모든해()
+    return h[0] if len(h) == 1 else h
 
 
 if __name__ == "__main__":
-    for 표, 첫, 둘째 in 경우들():
-        print(["".join(p) for p in 표], "".join(첫), "".join(둘째))
+    for s, R in 경우들():
+        print("".join(사람[x] for x in s), dict(zip(사람, R)))
     print(답())
+    for c in 조건:
+        조건[c] = False
+        print(c, "끔 →", 모든해())
+        조건[c] = True

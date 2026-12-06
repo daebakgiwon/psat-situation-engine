@@ -1,59 +1,67 @@
-# 30번 모형 — 조마다 처음 인원 n을 1～60으로 놓고, 옮긴 뒤 평균 나이가 지문과 맞는 n을 모두 찾는다.
-from fractions import Fraction
-from itertools import product
+# 30번 모형 — 동창 모임 연락: 장소는 甲만, 날짜는 乙만 안다. 나머지 丙 ～ 己 4명은 둘 다 모른다.
+# 연락은 1 : 1 통화로만 하고, 통화한 두 사람은 그때까지 아는 것을 서로 모두 알려 준다.
+# 甲과 乙은 서로 통화할 수 없다. 6명 모두가 장소와 날짜를 알게 되기까지 통화 횟수의 최솟값(너비 우선 탐색).
+import itertools
+from collections import deque
 
-조건 = {"甲 이동": True, "乙 이동": True, "丙 이동": True, "丁 떠남": True}
-평균 = {"A": (51, 48), "B": (38, 36), "C": (30, 33)}      # (옮기기 전, 옮긴 뒤)
-사람 = {"甲": (42, "A", "B"), "乙": (54, "B", "C"), "丙": (30, "C", "A"), "丁": (36, "C", None)}
-
-
-def 이동(빠뜨림=None):
-    """빠뜨림 = (사람, '나감' 또는 '들어옴'): 오답값을 재현할 때 그 한쪽을 놓친 셈."""
-    m = []
-    for 이름, (나이, 나감, 들어옴) in 사람.items():
-        if not 조건[이름 + (" 떠남" if 이름 == "丁" else " 이동")]:
-            continue
-        if 빠뜨림 == (이름, "나감"):
-            나감 = None
-        if 빠뜨림 == (이름, "들어옴"):
-            들어옴 = None
-        m.append((나이, 나감, 들어옴))
-    return m
+조건 = {"甲乙 통화 못 함": True, "서로 모두 알려 줌": True}
+사람 = "甲乙丙丁戊己"
+처음 = (1, 2, 0, 0, 0, 0)          # 1 = 장소, 2 = 날짜
 
 
-def 맞는인원(조, n, 옮김):
-    전, 뒤 = 평균[조]
-    합, 수 = n * 전, n
-    for 나이, 나감, 들어옴 in 옮김:
-        if 나감 == 조:
-            합 -= 나이
-            수 -= 1
-        if 들어옴 == 조:
-            합 += 나이
-            수 += 1
-    return 수 > 0 and Fraction(합, 수) == 뒤
-
-
-def 풀이(빠뜨림=None):
-    옮김 = 이동(빠뜨림)
-    후보 = [[n for n in range(1, 61) if 맞는인원(조, n, 옮김)] for 조 in "ABC"]
-    return sorted({a + b + c for a, b, c in product(*후보)})
-
-
-def 모든해():
-    return 풀이()
+def 최소(甲乙금지=None, 양방향=None, 따로=False):
+    if 甲乙금지 is None:
+        甲乙금지 = 조건["甲乙 통화 못 함"]
+    if 양방향 is None:
+        양방향 = 조건["서로 모두 알려 줌"]
+    다 = 3
+    q = deque([(처음, 0)])
+    본 = {처음}
+    while q:
+        s, d = q.popleft()
+        if all(x == 다 for x in s):
+            return d
+        for i, j in itertools.permutations(range(6), 2):
+            if 甲乙금지 and {i, j} == {0, 1}:
+                continue
+            if 양방향 and not 따로 and i > j:
+                continue
+            t = list(s)
+            if 따로:                      # 오답 재현: 한 통화에 소식 하나만 한쪽으로 전한다고 봄
+                for b in (1, 2):
+                    if s[i] & b and not s[j] & b:
+                        u = list(s)
+                        u[j] |= b
+                        u = tuple(u)
+                        if u not in 본:
+                            본.add(u)
+                            q.append((u, d + 1))
+                continue
+            if 양방향:
+                t[i] = t[j] = s[i] | s[j]
+            else:                          # 건 사람이 받은 사람에게만 알려 줌
+                t[j] = s[i] | s[j]
+            t = tuple(t)
+            if t not in 본:
+                본.add(t)
+                q.append((t, d + 1))
+    return None
 
 
 def 답():
-    return 모든해()[0]
+    return 최소()
 
 
 def 오답값():
-    C = 조건["丁 떠남"]
-    조건["丁 떠남"] = False
-    丁빠뜨림 = 풀이()[0]                      # 丁이 떠난 것을 아예 빠뜨림(C조: 乙 들어옴ㆍ丙 나감만)
-    조건["丁 떠남"] = C
-    return {"①": 답() - 1,                    # 丁이 떠난 뒤(조를 다시 짠 뒤)의 인원을 답함
-            "③": 丁빠뜨림,
-            "④": 풀이(("甲", "나감"))[0],      # A조에서 甲이 나간 것을 빠뜨림(丙이 들어온 것만 반영)
-            "⑤": 풀이(("甲", "들어옴"))[0]}    # B조에 甲이 들어온 것을 빠뜨림(乙이 나간 것만 반영)
+    return {"①": 최소(甲乙금지=False),       # 甲과 乙이 통화할 수 없다는 조건을 놓침 → 甲乙 통화 1 + 4 = 5
+            "③": "甲 → 丙(장소), 乙 → 丁(날짜)으로 따로 퍼뜨린 뒤 丙ㆍ丁이 통화하고, 남은 甲ㆍ乙ㆍ戊ㆍ己에게 한 통화씩 해 3 + 4 = 7로 셈(가장 적은 차례를 찾지 않음)",
+            "④": "장소ㆍ날짜를 둘 다 모르는 4명이 두 가지를 따로 들어야 한다고 보아 4명 × 2통화 = 8",
+            "⑤": 최소(따로=True)}             # 한 통화에 소식 하나만 전한다고 봄 → 장소 5통화 + 날짜 5통화 = 10
+
+
+if __name__ == "__main__":
+    print(답(), 오답값())
+    for c in 조건:
+        조건[c] = False
+        print(c, "끔 →", 답())
+        조건[c] = True
