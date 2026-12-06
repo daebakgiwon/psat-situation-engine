@@ -95,6 +95,9 @@ def check_style(x, cfg, out):
     bad = re.findall(r"옳[다은지았]|틀리|틀린|틀렸|잡는다|잡으면|잡아|가린다|가리는|가리면|가른다|지운다|지우면|지워|걸리면|바로 |면 된다|[가-힣]+(?:거든|잖아)", hb)
     if bad:
         out.append(f"⑨ [고침] 해설 말투 {sorted(set(bad))[:6]} — 문어체로, 판정은 '적절하다/적절하지 않다'(사용자 2026-12-06)")
+    bad2 = re.findall(r"잡는다|잡으면|가린다|가리는|가리면|가른다|지운다|지우면", blob)
+    if bad2:
+        out.append(f"⑤ [고침] 지문ㆍ선지 말투 {sorted(set(bad2))} — AI 말투(사용자 2026-12-06, 5S3 37 '3위를 가리는')")
 
 
 def run_model(run, n, x):
