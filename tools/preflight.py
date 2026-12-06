@@ -308,6 +308,29 @@ def check_sources(x, out):
             out.append(f"④ [참고] 출처 '{str(s.get('자료', ''))[:20]}'가 언론 기사 — 사전ㆍ논문(RISSㆍDBpia)으로 다시 확인")
 
 
+NAMES = "甲乙丙丁戊己庚辛壬癸"
+
+
+def order_check(ops, out):
+    """선지 차례(v0.3, 사용자 2026-12-06 '오름차순이 어색하지 않으면 오름차순'): 기출 5급 2022~2026에서
+    수치 52/62, 甲乙丙 9/9, A～E 5/5, 짝(∣) 11/16이 오름차순. 이름ㆍ기호는 [고침], 짝은 [참고]."""
+    s = [o.strip() for o in ops if o]
+    if len(s) != 5:
+        return
+    if all(o[0] in NAMES and len(o) <= 6 for o in s):
+        v = [NAMES.index(o[0]) for o in s]
+        if v != sorted(v):
+            out.append("② [고침] 이름 선지는 甲乙丙丁戊 차례(기출 9/9)")
+    elif all(re.fullmatch(r"[A-Z](\s*,\s*[A-Z])*", o) for o in s):
+        v = [o.replace(" ", "") for o in s]
+        if v != sorted(v, key=lambda t: (t.count(","), t)) and v != sorted(v):
+            out.append("② [고침] 기호 선지는 A～E 차례(기출 5/5)")
+    elif all("∣" in o for o in s):
+        v = [tuple(nums_in(o)[:2]) for o in s]
+        if all(len(t) == 2 for t in v) and v != sorted(v):
+            out.append("② [참고] 짝 선지가 오름차순이 아니다 — 왼쪽 값, 같으면 오른쪽 값 차례로(기출 11/16)")
+
+
 def check_item(run, plan_slot, cfg, x):
     out = []
     n = plan_slot["번호"]
@@ -323,6 +346,7 @@ def check_item(run, plan_slot, cfg, x):
         ns = [nums_in(o)[0] if nums_in(o) else None for o in ops]
         if None not in ns and ns != sorted(ns):
             out.append("② [고침] 수치 선지는 오름차순(기출 87/89)")
+    order_check(ops, out)
     if (x.get("보기") or "").strip():
         b = bogi_dict(x["보기"])
         if list(b) not in (list("ㄱㄴㄷ"), list("ㄱㄴㄷㄹ")):
