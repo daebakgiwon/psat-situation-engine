@@ -1,53 +1,72 @@
-# 33번 모형 — 합창단 단원 甲 ～ 戊를 소프라노(S)ㆍ알토(A)ㆍ테너(T)에 배정
+# 33번 모형 — 구민 축제 안내소 자원봉사자 甲 ～ 戊를 오전조ㆍ오후조ㆍ저녁조에 배정
 from itertools import product
 
-파트음역 = {"S": (9, 14), "A": (6, 11), "T": (3, 8)}
-인원 = {"S": 2, "A": 2, "T": 1}
-단원 = ["甲", "乙", "丙", "丁", "戊"]
-음역 = {"甲": (9, 15), "乙": (4, 14), "丙": (1, 14), "丁": (5, 14), "戊": (6, 15)}
-경력 = {"甲": 4, "乙": 2, "丙": 5, "丁": 8, "戊": 12}
+조시간 = {"오전": (9, 13), "오후": (12, 17), "저녁": (16, 22)}
+인원 = {"오전": 2, "오후": 2, "저녁": 1}
+사람 = ["甲", "乙", "丙", "丁", "戊"]
+가능 = {"甲": (9, 17), "乙": (8, 17), "丙": (9, 22), "丁": (10, 18), "戊": (9, 18)}
+경험 = {"甲": False, "乙": True, "丙": True, "丁": False, "戊": True}
+누적 = {"甲": 34, "乙": 13, "丙": 27, "丁": 16, "戊": 12}   # 축제 전 올해 누적 봉사 시간
 
 조건 = {
-    "음역": True,      # 기준 1: 파트 음역 전체를 낼 수 있어야
-    "인원": True,      # 기준 2: S 2, A 2, T 1
-    "甲乙": True,      # 기준 3: 甲과 乙은 다른 파트
-    "결과": True,      # <상황>: 알토 경력 합 > 소프라노 경력 합
+    "시간포함": True,   # 기준 1: 봉사 가능 시간이 근무 시간 전체를 포함
+    "인원": True,       # 기준 2: 오전 2, 오후 2, 저녁 1
+    "경험자": True,     # 기준 3: 근무조마다 경험자 1명 이상
+    "상황": True,       # <상황>: 축제 뒤 戊의 누적 시간이 나머지 넷 누구보다도 적음(동점 불가)
 }
 
 
-def 합(배정, p):
-    return sum(경력[d] for d in 단원 if 배정[d] == p)
+양끝 = False   # 오답 재현용: 근무 시간을 '끝 시각 − 시작 시각 + 1'로 센 경우
 
 
-def 배정들(최고음만=False):
+def 길이(조):
+    s, e = 조시간[조]
+    return e - s + (1 if 양끝 else 0)
+
+
+def 축제후(b, d):
+    return 누적[d] + 길이(b[d])
+
+
+def 배정들(방식="전체", 동점허용=False):
     out = []
-    for ps in product("SAT", repeat=5):
-        b = dict(zip(단원, ps))
+    for ps in product(조시간, repeat=5):
+        b = dict(zip(사람, ps))
         ok = True
-        for d in 단원:
-            lo, hi = 음역[d]
-            plo, phi = 파트음역[b[d]]
-            if 최고음만:
-                if hi < phi:
+        for d in 사람:
+            s, e = 가능[d]
+            cs, ce = 조시간[b[d]]
+            if 방식 == "끝만":
+                if e < ce:
                     ok = False
-            elif 조건["음역"] and not (lo <= plo and hi >= phi):
+            elif 방식 == "겹침":
+                if e <= cs or s >= ce:
+                    ok = False
+            elif 조건["시간포함"] and not (s <= cs and e >= ce):
                 ok = False
         if not ok:
             continue
-        if 조건["인원"] and any(ps.count(p) != 인원[p] for p in "SAT"):
+        if 조건["인원"] and any(ps.count(c) != 인원[c] for c in 조시간):
             continue
-        if not 조건["인원"] and any(ps.count(p) == 0 for p in "SAT"):
+        if not 조건["인원"] and any(ps.count(c) == 0 for c in 조시간):
             continue
-        if 조건["甲乙"] and b["甲"] == b["乙"]:
+        if 조건["경험자"] and any(not any(경험[d] for d in 사람 if b[d] == c) for c in 조시간):
             continue
-        if 조건["결과"] and not (합(b, "A") > 합(b, "S")):
-            continue
+        if 조건["상황"]:
+            무 = 축제후(b, "戊")
+            남 = [축제후(b, d) for d in 사람 if d != "戊"]
+            if not (all(무 <= x for x in 남) if 동점허용 else all(무 < x for x in 남)):
+                continue
         out.append(b)
     return out
 
 
+def 오전합(b):
+    return sum(축제후(b, d) for d in 사람 if b[d] == "오전")
+
+
 def 모든해():
-    return sorted({합(b, "S") for b in 배정들()})
+    return sorted({오전합(b) for b in 배정들()})
 
 
 def 답():
@@ -60,20 +79,27 @@ def 오답값():
 
     def 새값(키):
         조건[키] = False
-        v = sorted({합(b, "S") for b in 배정들()} - {정답값})
+        v = sorted({오전합(b) for b in 배정들()} - {정답값})
         조건[키] = True
-        return v[0]
-    b = 배정들()[0]
+        return v[0] if len(v) == 1 else v
     return {
-        "①": 새값("甲乙"),                       # 甲과 乙을 다른 파트에 둔다는 기준을 놓쳐 乙을 소프라노에 넣은 값(6)
-        "②": "음역을 최고음만 보고 丙도 소프라노에 넣을 수 있다고 보아 甲과 丙을 소프라노로 둔 값(9)",
-        "④": 합(b, "A"),                          # 소프라노가 아닌 알토 두 단원의 경력 합(14)
-        "⑤": 새값("결과"),                        # <상황>의 경력 비교를 놓치거나 거꾸로 읽어 戊를 소프라노에 넣은 값(16)
+        "①": 새값("경험자"),                                                  # 경험자 기준을 놓쳐 甲을 오후조에 둔 값(33)
+        "②": sorted({오전합(b) for b in 배정들("끝만")} - {정답값})[0],        # 끝 시각만 보아 丁을 오전조에 둔 값(36)
+        "④": sorted({오전합(b) for b in 배정들(동점허용=True)} - {정답값})[0], # 戊와 乙이 같은 경우도 <상황>에 맞는다고 보아 乙을 오전조에 둔 값(55)
+        "⑤": 양끝값(),                                                        # 근무 시간을 양 끝 시각을 모두 넣어 1시간씩 더 센 값(56)
     }
 
 
+def 양끝값():
+    global 양끝
+    양끝 = True
+    v = 모든해()
+    양끝 = False
+    return v[0] if len(v) == 1 else v
+
+
 if __name__ == "__main__":
-    print(배정들(), 답(), 오답값())
-    print("최고음만", sorted({합(b, "S") for b in 배정들(최고음만=True)}))
+    for b in 배정들(): print(b)
+    print(답(), 오답값())
     for c in 조건:
         조건[c] = False; print(c, 모든해()); 조건[c] = True
