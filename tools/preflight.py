@@ -447,6 +447,15 @@ def check_item(run, plan_slot, cfg, x):
 
 def round_checks(run, plan, cfg, items):
     out = []
+    # 이미 제출한 회차와 소재 겹침(사용자 2026-12-07): 같은 조문은 [고침], 낱말은 [참고]
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
+        import submitted
+        for n in sorted(items):
+            for lvl, msg in submitted.check(items[n]):
+                out.append(f"⑧ {lvl} {n}번 제출 회차 겹침 — {msg}")
+    except ImportError:
+        pass
     got = Counter(x.get("정답") for x in items.values())
     if len(items) == plan["문항수"]:
         want = Counter(s["정답"] for s in plan["자리"])

@@ -6,6 +6,7 @@ python3 engine/topics.py 5S1
   [법령 없음] 법조문 자리에 법령ㆍ조가 없음   [법령 겹침] 같은 법령 두 번
   [기출 소재?] 핵심낱말 둘 넘게가 한 기출 문항에 함께 나옴   [회차 겹침] 두 자리의 핵심낱말이 둘 넘게 같음
   [틀 많음] 같은 틀이 넷 이상(v0.2)   [이전 회차] 다른 회차(runs/*/소재.json)와 소재ㆍ법령이 겹침(v0.2)
+  [제출 회차] 이미 제출한 회차(engine/data/제출회차)와 같은 조문, [제출 회차?] 소재 낱말이 비슷함(사용자 2026-12-07)
 """
 import re
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import config, gichul, load_json, run_dir  # noqa: E402
+import submitted  # noqa: E402
 
 
 def main():
@@ -69,7 +71,9 @@ def main():
             same_law = t.get("법령") and v.get("법령") and t["법령"].split()[0] == v["법령"].split()[0]
             if len(set(kw) & pk) >= 2 or same_law or t.get("소재") == v.get("소재"):
                 notes.append(f"[이전 회차] {r}-{k} {v.get('소재', '')[:20]}")
-        hard = [x for x in notes if not x.startswith("[기출 소재?]")]
+        for lvl, msg in submitted.check(t):
+            notes.append(f"[제출 회차{'' if lvl == '[고침]' else '?'}] {msg}")
+        hard = [x for x in notes if not x.startswith(("[기출 소재?]", "[제출 회차?]"))]
         bad += len(hard)
         print(f"{n:02d} {s['갈래']:3} {t.get('분야', '?'):3} {t.get('소재', '')[:40]}" + ("  " + " ".join(notes) if notes else ""))
     if len(sci) > cfg["소재"]["과학_상한"]:
