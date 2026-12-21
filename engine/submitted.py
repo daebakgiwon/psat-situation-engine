@@ -23,7 +23,8 @@ def load():
     for p in sorted(D.glob("*.json")):
         r = json.loads(p.read_text(encoding="utf-8"))
         for it in r["문항"]:
-            out.append((r["회차"], it))
+            key = f"{r['시행회차']}(구 {r['회차']})" if r.get("시행회차") else r["회차"]
+            out.append((key, it))
     return out
 
 
