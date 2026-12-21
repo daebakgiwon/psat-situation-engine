@@ -6,7 +6,7 @@ tools/make_refs.py 가 refs/기출.jsonl 로 펴 두고, 모든 도구는 그것
 import json
 import re
 
-ENGINE_VERSION = "0.3"
+ENGINE_VERSION = "0.4"
 from pathlib import Path
 
 ENG = Path(__file__).resolve().parent
