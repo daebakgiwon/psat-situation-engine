@@ -8,6 +8,7 @@ python3 engine/topics.py 5S1
                핵심낱말이 모두 겹칠 때만 [기출 소재·7급?]로 보인다(사용자 2026-12-21 '7급 기출도 기본이랑 같은 취급')   [회차 겹침] 두 자리의 핵심낱말이 둘 넘게 같음
   [틀 많음] 같은 틀이 넷 이상(v0.2)   [이전 회차] 다른 회차(runs/*/소재.json)와 소재ㆍ법령이 겹침(v0.2)
   [제출 회차] 이미 제출한 회차(engine/data/제출회차)와 같은 조문, [제출 회차?] 소재 낱말이 비슷함(사용자 2026-12-07)
+  [언어논리 기출?]ㆍ[언어논리 제출?] 글 자리(텍스트ㆍ세트ㆍ법글)가 언어논리 기출ㆍ제출 회차와 소재가 비슷함(v0.5, engine/verbal.py)
 """
 import re
 import sys
@@ -16,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import config, gichul, load_json, run_dir  # noqa: E402
 import submitted  # noqa: E402
+import verbal  # noqa: E402
 
 
 def main():
@@ -78,7 +80,8 @@ def main():
                 notes.append(f"[이전 회차] {r}-{k} {v.get('소재', '')[:20]}")
         for lvl, msg in submitted.check(t):
             notes.append(f"[제출 회차{'' if lvl == '[고침]' else '?'}] {msg}")
-        hard = [x for x in notes if not x.startswith(("[기출 소재", "[제출 회차?]"))]
+        notes += verbal.check(t, s["갈래"])
+        hard = [x for x in notes if not x.startswith(("[기출 소재", "[제출 회차?]", "[언어논리"))]
         bad += len(hard)
         print(f"{n:02d} {s['갈래']:3} {t.get('분야', '?'):3} {t.get('소재', '')[:40]}" + ("  " + " ".join(notes) if notes else ""))
     if len(sci) > cfg["소재"]["과학_상한"]:

@@ -2,6 +2,7 @@
 refs/xlsx/
 refs/기출*.jsonl
 refs/기출*.txt
+refs/언어논리_기출.jsonl
 refs/갈래.json
 runs/*/packets/
 runs/*/audit/
