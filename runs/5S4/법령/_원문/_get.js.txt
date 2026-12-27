@@ -1,0 +1,17 @@
+const { chromium } = require('playwright');
+const names = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  for (const n of names) {
+    try {
+      await p.goto('https://www.law.go.kr/법령/' + encodeURIComponent(n), { waitUntil: 'networkidle', timeout: 60000 });
+      await p.waitForTimeout(9000);
+      let txt = '';
+      for (const f of p.frames()) { try { const t = await f.evaluate(() => document.body ? document.body.innerText : ''); if (t.length > txt.length) txt = t; } catch (e) {} }
+      require('fs').writeFileSync('/tmp/law/' + n + '.txt', txt);
+      console.log(n, txt.length);
+    } catch (e) { console.log(n, 'ERR', e.message.slice(0, 100)); }
+  }
+  await b.close();
+})();
