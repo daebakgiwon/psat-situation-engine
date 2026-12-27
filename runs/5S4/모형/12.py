@@ -64,7 +64,7 @@ def 보기():
     표 = 乙점수표()
     ㄱ = a == 42
     ㄴ = all(v > a for (c, n), v in 표.items() if c == "R" and n > 4)
-    ㄷ = all(c != "R" for (c, n), v in 표.items() if v < a)
+    ㄷ = 표[("R", 2)] > a                 # 빨강 2이면 乙이 甲보다 높다(44 대 49 → 거짓; 甲을 42로 보면 참)
     return {"ㄱ": ㄱ, "ㄴ": ㄴ, "ㄷ": ㄷ}
 
 
