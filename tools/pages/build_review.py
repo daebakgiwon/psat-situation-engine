@@ -22,7 +22,7 @@ slots = {s["번호"]: s for s in plan["자리"]}
 fixes = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")) if len(sys.argv) > 2 else {}
 
 blind = {}
-for p in sorted((run / "점검").glob("B*.json")):
+for p in sorted((run / "점검").glob("[bB]*.json")):
     for r in load_json(p):
         blind[r["번호"]] = r          # 나중 묶음(다시 풀기)이 앞 것을 덮는다
 
