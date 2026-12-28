@@ -59,7 +59,7 @@ for n in range(1, plan["문항수"] + 1):
             facts.append({"v": "부합", "item": q, "basis": "", "src": src.get("자료", "")})
         if not src.get("인용"):
             facts.append({"v": "", "item": src.get("자료", ""), "basis": "", "src": src.get("url", "")})
-    walk = ([h["표"]] if h.get("표") else []) + list(h.get("풀이") or [])
+    walk = (["논평: " + x["논평"]] if x.get("논평") else []) + ([h["표"]] if h.get("표") else []) + list(h.get("풀이") or [])
     if h.get("빠른길"):
         walk.append("빠른 길: " + h["빠른길"])
     st_info = None

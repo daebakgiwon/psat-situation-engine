@@ -35,8 +35,11 @@ def main():
     head = naming.회차표기(plan)      # 시행 회차(없으면 시험 이름)
     types = {s["번호"]: 유형of(s, have.get(s["번호"])) for s in plan["자리"]}
     paper = [f"{head} — 상황판단 ({plan['트랙']}, {plan['문항수']}문항)", ""]
-    sol = [f"# {head} 상황판단 해설", "", f"## 총평 — {head}", "",
-           "| 유형 | 문항 | 수 |", "|---|---|---|"]
+    sol = [f"# {head} 상황판단 해설", "", f"## 총평 — {head}", ""]
+    if (run / "총평.md").exists():     # v0.6: 총평(engine/지시/총평.md, tools/summary_check.py)
+        sol += [p.strip() for p in (run / "총평.md").read_text(encoding="utf-8").strip().split("\n") if p.strip()]
+        sol = sum(([p, ""] if p and not p.startswith("#") else [p] for p in sol), [])
+    sol += ["| 유형 | 문항 | 수 |", "|---|---|---|"]
     for t in 유형들:
         ns = [str(n) for n, v in types.items() if v == t]
         sol.append(f"| {t} | {', '.join(ns) or '-'} | {len(ns)} |")
@@ -54,6 +57,8 @@ def main():
         paper += [render_item(x, num=n, set_text=st), ""]
         h = x.get("해설") or {}
         sol += [f"## {n}번 정답 {x['정답']} · 유형: {types[n]} ({s['배점']}점)", ""]
+        if x.get("논평"):                # v0.6: 논평(engine/지시/논평.md)
+            sol += [f"**논평** {x['논평']}", ""]
         # 퀴즈ㆍ계산ㆍ선정은 풀이(표ㆍ경우)를 먼저, 판정은 뒤에 짧게(조교 피드백 T1, 2026-12-06)
         solve_first = s["갈래"] in ("퀴즈", "규칙", "셈", "선정", "세뒤")
         ver = [f"- {p.get('판정')} {p.get('설명')} ({p.get('근거위치')})" for p in h.get("정오판단") or []]
