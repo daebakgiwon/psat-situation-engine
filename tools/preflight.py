@@ -3,7 +3,7 @@
 
 python3 tools/preflight.py <회차> [번호 …] [--dir draft]
   번호를 비우면 있는 문항 모두. 줄마다 [고침](고쳐야 함) 또는 [참고].
-  ① 꼴 ② 합답 ③ 정오판단과 정답 ④ 법조문 표기 ⑤ 표기ㆍ금지 소재 ⑥ 길이ㆍ세트 균형 ⑦ 모형(정답 확인) ⑧ 회차(정답 분포ㆍ과학ㆍ법령 겹침) ⑨ 해설
+  ① 꼴 ② 합답 ③ 정오판단과 정답 ④ 법조문 표기 ⑤ 표기ㆍ금지 소재 ⑥ 길이ㆍ세트 균형 ⑦ 모형(정답 확인) ⑧ 회차(정답 분포ㆍ과학ㆍ법령 겹침) ⑨ 해설(유형 포함)
 """
 import argparse
 import json
@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "engine"))
 from common import CIRC, bogi_dict, config, load_json, options_list, run_dir, 글자수  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools"))
 from lawcmp import diff_lines  # noqa: E402
+from types_ import 유형들, 제안 as 유형제안  # noqa: E402
 
 STRICT = {"v": False}   # 엔진 0.3 이상으로 만든 회차면 v0.3 검사를 [고침]으로, 아니면 [참고]로
 
@@ -370,6 +371,18 @@ def creative_check(n, cfg, x, out):
         out.append(f"⑤ {lv()} 설계메모 '착상' 없음 — 이 문항에서만 쓰는 열쇠를 한 문장으로(닻의 열쇠를 이름만 바꾼 것이면 다시 짠다)")
 
 
+def check_type(slot, x, out):
+    """⑨ 문항 유형(해설지 기입, 2026-12-21 공지). '유형'은 다섯 이름 가운데 하나. 비우면 report 가 갈래로 낸다."""
+    t = x.get("유형")
+    sug = 유형제안(x.get("갈래") or slot["갈래"], x)
+    if not t:
+        out.append(f"⑨ [참고] '유형' 없음 — 해설지 유형은 갈래ㆍ글로 낸 '{sug}'. 다르면 적는다")
+    elif t not in 유형들:
+        out.append(f"⑨ [고침] 유형 '{t}'는 공지의 다섯 이름이 아니다: {' / '.join(유형들)}")
+    elif t != sug:
+        out.append(f"⑨ [참고] 유형 '{t}' — 갈래ㆍ글로 낸 값은 '{sug}'. 의도한 것이면 둔다")
+
+
 def check_item(run, plan_slot, cfg, x):
     out = []
     n = plan_slot["번호"]
@@ -428,6 +441,7 @@ def check_item(run, plan_slot, cfg, x):
             out.append("④ [고침] 법조문 출처(법령ㆍ조ㆍ주소) 없음")
     check_style(x, cfg, out)
     check_steps(x, plan_slot, out)
+    check_type(plan_slot, x, out)
     check_law_source(run, n, x, out)
     check_sources(x, out)
     L = 글자수(x.get("지문"))

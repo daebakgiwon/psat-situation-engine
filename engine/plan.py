@@ -5,6 +5,7 @@ python3 engine/plan.py 5S1 --track 5급 --exam "PSAT 상황판단 심화 모의 
 python3 engine/plan.py 7S1 --track 7급 --exam "PSAT 상황판단 기본 모의 1회" --seed 3
 python3 engine/plan.py 5S1 --track 5급 --exam … --slots '17=2025-SJ5-17,36=2026-SJ5-36'   # 몇 자리 닻을 직접 정함
 python3 engine/plan.py 5S1 --track 5급 --exam … --slots 2026                            # 모든 자리를 2026 닻으로
+python3 engine/plan.py 5S4 --track 5급 --exam … --round "심화 01회"                      # 시행 회차(파일 이름ㆍ상단 회차, naming.py)
 
 자리마다 최근 3회(2024ㆍ2025ㆍ2026) 같은 번호 기출 가운데 그 자리의 갈래(config 자리표)에 드는 것을
 연도무게(2026이 가장 무겁다)로 하나 골라 닻으로 삼고, 묶음규칙(회의록에서 온 것: 11~15 사례ㆍ반례 합답 둘,
@@ -18,6 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CIRC, ENG, ENGINE_VERSION, RUNS, config, gichul, gid, save_json  # noqa: E402
+import naming  # noqa: E402
+from types_ import 제안 as 유형제안  # noqa: E402
 
 
 def candidates(cfg, n, years, extra_keys, sets_at):
@@ -183,6 +186,8 @@ def main():
     ap.add_argument("--seed", type=int)
     ap.add_argument("--slots", default="")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--round", help="시행 회차 — '심화 01회'ㆍ'기본 제로'(일정표 '시행 회차', 구 명칭 X)")
+    ap.add_argument("--old", help="구 명칭으로 시행 회차 찾기(상판 대조표) — '구 2회'")
     a = ap.parse_args()
     cfg = config(a.track)
     N = cfg["문항수"]
@@ -218,7 +223,7 @@ def main():
         if cap:
             tgt = [min(tgt[0], cap), min(tgt[1], cap)]
         slots.append({
-            "번호": n, "구분": spec["구분"], "갈래": x["갈래"], "요약": spec["요약"],
+            "번호": n, "구분": spec["구분"], "갈래": x["갈래"], "유형": 유형제안(x["갈래"]), "요약": spec["요약"],
             "닻": x["문항 ID"], "닻정답": x["정답"], "둘째닻": second_anchor(cfg, x, n),
             "발문": x["발문"], "응답 형식": x["응답 형식"], "선지 형식": x.get("선지 형식"),
             "선지 머리": x.get("선지 머리"), "법조문": bool(x.get("법조문")), "상황": has_situation(x),
@@ -230,20 +235,28 @@ def main():
         })
     plan = {"이름": a.name, "트랙": a.track, "시험": a.exam, "엔진": ENGINE_VERSION, "seed": seed, "문항수": N,
             "세트": sets, "묶음규칙_못채움": bad, "자리": slots}
+    if a.round or a.old:
+        rnd, old = naming.찾기(a.old) if a.old else (a.round, "")
+        lv, r = naming.정리(rnd)
+        if not old:
+            old = next((t["구명칭"] for t in naming.대조표() if naming.정리(t["시행"]) == (lv, r)), "")
+        plan["시행회차"] = {"급수": lv, "회차": r, "시험지": "전국", "구명칭": old}
     run.mkdir(parents=True, exist_ok=True)
     for d in ("draft", "모형", "packets", "점검"):
         (run / d).mkdir(exist_ok=True)
     save_json(run / "plan.json", plan)
     md = [f"# {a.exam} — 자리표 ({a.track}, seed {seed})", "",
-          "| 번호 | 구분 | 갈래 | 닻 | 응답 형식 | 배점(등급) | 정답 | 길이 목표 | 요약 |", "|---|---|---|---|---|---|---|---|---|"]
+          "| 번호 | 구분 | 갈래 | 유형 | 닻 | 응답 형식 | 배점(등급) | 정답 | 길이 목표 | 요약 |", "|---|---|---|---|---|---|---|---|---|---|"]
     for s in slots:
-        md.append(f"| {s['번호']} | {s['구분']} | {s['갈래']} | {s['닻']} | {s['응답 형식'][:8]} | {s['배점']}({s['등급']}) | {s['정답']} | "
+        md.append(f"| {s['번호']} | {s['구분']} | {s['갈래']} | {s['유형']} | {s['닻']} | {s['응답 형식'][:8]} | {s['배점']}({s['등급']}) | {s['정답']} | "
                   f"{s['길이']['목표'][0]}~{s['길이']['목표'][1]} | {s['요약']} |")
     if bad:
         md += ["", "**묶음규칙을 다 채우지 못함:** " + " / ".join(bad)]
     (run / "자리표.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     from collections import Counter
     print(f"{run} — {N}자리, 갈래 {dict(Counter(s['갈래'] for s in slots))}")
+    print(f"  유형(기본값, 문항이 정해지면 report 가 다시 냄) {dict(Counter(s['유형'] for s in slots))}")
+    print("  시행 회차: " + (naming.회차표기(plan) if plan.get("시행회차") else "없음 — 제출 전에 python3 engine/naming.py set " + a.name + " --round '심화 NN회'"))
     print(f"  닻 연도 {dict(Counter(s['닻'][:4] for s in slots))}, 정답 {dict(sorted(Counter(s['정답'] for s in slots).items()))}")
     print("  묶음규칙: " + ("모두 채움" if not bad else "못 채움 — " + " / ".join(bad)))
     print(f"다음: 소재 기획(engine/지시/소재기획.md) → runs/{a.name}/소재.json → python3 engine/topics.py {a.name}")
