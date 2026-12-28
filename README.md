@@ -117,6 +117,7 @@ python3 engine/packet.py 5S1                                                    
 - `engine/지시/총평.md`ㆍ`engine/지시/논평.md`(언어논리 전국 2회 최종본 꼴을 상황판단 갈래에 맞게 옮김).
 - 문항 JSON에 `논평`(한 문단), 회차 폴더에 `총평.md`. report.py가 해설에, build_review.py가 검수 페이지 풀이 칸 맨 앞에 넣는다.
 - 검사: `tools/comment_check.py <run>`, `tools/summary_check.py runs/<run>/총평.md`.
+- 한글 조판: `tools/hwpx/build_paper.py`ㆍ`build_solution.py` — 양식은 심화 03회 2차 마감 hwpx(팀 양식, 기출 2026 5급과 같은 꼴). 양식의 문단ㆍ글자 모양을 그대로 쓰고 본문만 새로 만든다. 기출과 양식이 다르면 기출을 따른다(사용자 2026-12-28). 지문 표기: `[상자]`, `[상자:<상황>]`, `[표:<제목> RxC]`(← 왼쪽 합침, 〃 위 합침), 상자 속 작은 `[상자]`는 빈칸 상자.
 
 ## v0.5 — 언어논리와 글 소재 대조 (2026-12-28)
 
