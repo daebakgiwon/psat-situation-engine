@@ -85,6 +85,8 @@ def kind(line):
         return "bogi"
     if t.startswith("○"):
         return "bullet"
+    if re.match(r"^[-−–－]\s", t):
+        return "dash"
     if t.startswith("※"):
         return "note"
     if re.fullmatch(r"<[^<>]{1,30}>", t) or re.fullmatch(r"\([가-하]\)\s?\S.{0,30}", t) and len(t) < 30:
@@ -94,7 +96,7 @@ def kind(line):
 
 PP = {  # (처음, 가운데, 끝, 하나뿐)
     "text": (24, 15, 25, 31), "law": (46, 6, 47, 6), "bullet": (18, 18, 33, 18), "bogi": (26, 11, 27, 26),
-    "ho": (13, 13, 13, 13), "mok": (14, 14, 14, 14), "note": (20, 20, 39, 39), "caption": (37, 37, 37, 37),
+    "ho": (13, 13, 13, 13), "dash": (13, 13, 13, 13), "mok": (14, 14, 14, 14), "note": (20, 20, 39, 39), "caption": (37, 37, 37, 37),
 }
 
 
@@ -254,7 +256,9 @@ def split_boxes(text):
             cur = None
             continue
         if cur is None:
-            if ln.strip():
+            if ln.strip().startswith("※"):
+                boxes.append(("※", [ln.strip()]))   # 상자 밖 주석 — 기출처럼 상자 아래 작은 글자 한 줄
+            elif ln.strip():
                 boxes.append((None, [ln]))     # 상자 밖 글 — 상자에 넣는다
             continue
         cur.append(ln)
@@ -331,6 +335,11 @@ def set_head(a, b):
 def boxes_xml(tpl, text):
     out = []
     for title, lines in split_boxes(text):
+        if title == "※":
+            t = re.sub(r"^※\s*", "", lines[0])
+            out.append('<hp:p id="2147483648" paraPrIDRef="7" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="17"><hp:t>'
+                       f'<hp:tab width="1510" leader="0" type="2"/><hp:tab width="560" leader="0" type="1"/>※<hp:tab width="546" leader="0" type="1"/>{inline(t)}</hp:t></hp:run></hp:p>')
+            continue
         inner = body_paras(lines)
         out.append(tpl.box_titled(title, inner) if title else tpl.box_plain(inner))
     return out
