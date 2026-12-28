@@ -1,122 +1,122 @@
 {
- "번호": 39,
- "갈래": "세앞",
- "유형": "텍스트 이해·적용",
- "닻": "2025-SJ5-39",
- "배점": 2.5,
- "등급": "중",
- "소재": "프랑스 혁명기의 십진 시간(세트 앞)",
- "분야": "인문",
- "틀": "세트 일치",
- "발문": "윗글을 근거로 판단할 때, <보기>에서 옳은 것만을 모두 고르면?",
- "세트지문": "[상자]\n  프랑스 혁명기의 개혁가들은 지역마다 제각각이던 도량형을 십진법에 따라 하나로 통일하려 하였고, 시간도 그 대상이 되었다. 1793년 국민공회는 새 달력인 공화력을 채택하였다. 공화력은 1792년 9월 22일을 원년의 첫날로 삼아 해를 새로 세었고, 한 달을 열흘씩 세 부분으로 나누어 이 열흘을 ‘데카드’라 불렀다. 데카드의 마지막 날인 열 번째 날은 ‘데카디’라 하였다.\n  국민공회는 하루를 나누는 방식도 새로 정하였다. 자정에서 다음 자정까지의 하루를 10시간으로 나누고, 1시간을 100분, 1분을 100초로 나누는 십진 시간이다. 하루는 자정에서 시작하였고, 자정은 ‘10시’, 정오는 ‘5시’라 불렀다. 하루를 24시간, 1시간을 60분, 1분을 60초로 나누는 보통 시간으로 따지면 십진 시간의 1시간은 144분에 해당한다.\n  십진 시간을 쓰려면 새 시계가 필요하였다. 한동안 십진 시간을 나타내는 시계가 만들어졌는데, 어떤 시계는 문자판에 보통 시간을 나타내는 1부터 24까지의 숫자와 십진 시간을 나타내는 1부터 10까지의 숫자를 함께 새겼다. 그러나 시계를 바꾸는 데 드는 비용이 막대하고, 사람들이 습관의 힘으로 옛 방식을 계속 쓸 것이라는 지적이 나왔다. 실제로 십진 시간은 끝내 자리 잡지 못하였고, 오늘날 남아 있는 십진 시계는 드물어 귀한 골동품으로 여겨진다.\n  십진 시간이 공문서에 쓰이기 시작한 것은 공화력 3년의 첫날인 1794년 9월 22일부터였다. 그리고 1795년 4월, 미터법을 정한 법률은 시간의 단위를 미터법에 넣는 대신 십진 시간의 의무 사용을 중단하였다. 반면 공화력은 그 뒤로도 쓰이다가, 나폴레옹이 황제가 된 뒤인 1806년 1월 1일에 폐지되고 그레고리력이 다시 공식 달력이 되었다.\n[/상자]",
- "지문": "",
- "보기": "ㄱ.  십진 시간의 1초는 보통 시간의 1초보다 길다.\nㄴ.  미터법을 정한 법률에 따라 십진 시간의 단위가 미터법의 단위로 편입되었다.\nㄷ.  십진 시간의 의무 사용이 중단된 때에 공화력은 아직 폐지되지 않은 상태였다.\nㄹ.  십진 시간의 1분은 보통 시간의 1분보다 길다.",
- "선지 머리": null,
- "선지": "① ㄱ, ㄴ\n② ㄱ, ㄹ\n③ ㄷ, ㄹ\n④ ㄱ, ㄴ, ㄷ\n⑤ ㄴ, ㄷ, ㄹ",
- "정답": "③",
- "보기진위": {
-  "ㄱ": false,
-  "ㄴ": false,
-  "ㄷ": true,
-  "ㄹ": true
- },
- "모형": "모형/39.py",
- "해설": {
-  "정오판단": [
-   {
-    "보기": "ㄱ",
-    "판정": "×",
-    "설명": "십진 시간의 1시간은 보통 시간으로 144분이고 100분으로 나뉘므로 십진 1분은 보통 1.44분, 곧 86.4초이다. 십진 1초는 그 100분의 1인 0.864초로 보통 1초보다 짧으므로 적절하지 않다.",
-    "근거위치": "2문단"
-   },
-   {
-    "보기": "ㄴ",
-    "판정": "×",
-    "설명": "1795년의 법률은 시간의 단위를 미터법에 넣는 대신 십진 시간의 의무 사용을 중단하였으므로 적절하지 않다.",
-    "근거위치": "4문단"
-   },
-   {
-    "보기": "ㄷ",
-    "판정": "○",
-    "설명": "십진 시간의 의무 사용은 1795년 4월에 중단되었고, 공화력은 그 뒤로도 쓰이다가 1806년 1월 1일에 폐지되었으므로 적절하다.",
-    "근거위치": "4문단"
-   },
-   {
-    "보기": "ㄹ",
-    "판정": "○",
-    "설명": "십진 1분은 144분의 100분의 1인 보통 1.44분이므로 보통 1분보다 길다. 따라서 적절하다.",
-    "근거위치": "2문단"
-   }
-  ],
-  "풀이": [
-   "십진 시간은 하루를 보통 시간보다 적은 수(10시간)로 나누므로 1시간이 보통 1시간보다 길다. 그러나 1시간을 100분, 1분을 100초로 더 잘게 나누므로, 분은 보통 분보다 길고(1.44분) 초는 보통 초보다 짧다(0.864초). 하루 전체를 초로 세면 십진 시간은 10 × 100 × 100 ＝ 100,000초, 보통 시간은 24 × 60 × 60 ＝ 86,400초이므로 십진 1초가 더 짧다는 것을 확인할 수 있다. 적절한 것은 ㄷ, ㄹ이다(③)."
-  ],
-  "빠른길": "ㄴ은 4문단과 어긋나므로 ①, ④, ⑤를 제외한다. 남은 ②와 ③은 ㄱ과 ㄷ의 판정에 따라 달라지며, 하루가 십진 100,000초, 보통 86,400초라는 점에서 ㄱ이 적절하지 않음을 판단할 수 있다."
- },
- "걸음": {
-  "닻": 6,
-  "우리": 7
- },
- "설계메모": {
-  "출제요소": [
-   "개념 대비 추론: 십진 1분(1.44분)은 길고 십진 1초(0.864초)는 짧다 — 한 쌍의 보기(ㄱㆍㄹ)가 방향이 엇갈림",
-   "까닭과 결과: 미터법 법률이 시간 단위를 넣는 대신 의무 사용을 중단(ㄴ, 방향 뒤집기)",
-   "시점 비교: 십진 시간 중단(1795) 때 공화력은 아직 쓰임(ㄷ, 두 제도의 끝이 다름)"
-  ],
-  "함정": "‘십진 시간 단위는 모두 보통 단위보다 길다’고 일반화하면 ㄱ을 고르게 된다. 공화력과 십진 시간을 한 제도로 보면 ㄷ을 놓친다.",
-  "착상": "같은 십진 시간 안에서 분은 보통 분보다 길고 초는 보통 초보다 짧아지는 엇갈림을 한 쌍의 보기로 묻는다.",
-  "닻과 다른 점": "닻(2025-39)은 24절기의 배치 원리(기ㆍ입ㆍ교ㆍ극)와 농사를 대조한다. 이 문항은 시간 단위의 나눔과 두 제도(공화력ㆍ십진 시간)의 시작과 끝을 대비시키고, 단위 크기를 비교하는 추론 보기를 둔다.",
-  "닻 걸음": "6 — ㄱ(기ㆍ입 위치) 1, ㄴ(교 절기 둘) 2, ㄷ(음력 서술 없음) 1, ㄹ(입춘과 우수, 농번기) 2",
-  "우리 걸음": "7 — ㄱ(1분 환산 → 1초 환산) 2, ㄴ 1, ㄷ(두 연도 비교) 2, ㄹ(144 ÷ 100) 2",
-  "겹침 확인": "언어논리 기출(5급 2017～2026ㆍ7급)ㆍ언어논리 제출 회차ㆍ상황판단 기출통합을 '십진'ㆍ'공화력'으로 grep 한 결과 0건. 설계표의 언어논리 대조에서 앞 소재(철도와 표준시)가 언어논리 심화 07회 22번과 겹쳐 이 소재로 바꾼 것이다. 제출 회차 39(01 협동조합, 03 고속도로 통행료, 04 경매, 05 율관)와 소재가 다르다.",
-  "출처 메모": "사실은 Wikipedia 'Decimal time'과 World History Encyclopedia에서 읽은 것만 썼다. 두 자료 모두 WebFetch가 125자 제한으로 문장 일부만 원문 그대로 옮겼다. Britannica는 차단되어 읽지 못했다. ‘자정에서 시작’은 'from midnight to midnight'과 'midnight was called dix heures'에서, ‘1부터 24까지ㆍ1부터 10까지의 숫자를 함께 새긴 문자판’은 Wikipedia의 'faces showing both …'에서 왔다. 반대 논거(비용ㆍ습관)는 Wikipedia가 인용한 당시 보고의 구절이다."
- },
- "조문손질": [],
- "출처": [
-  {
-   "자료": "Wikipedia, 'Decimal time' — France 절(국민공회 법령, 하루 10시간ㆍ100분ㆍ100초, 자정 10시ㆍ정오 5시, 시계 문자판, 1795년 의무 사용 중단, 반대 논거). WebFetch가 125자 제한으로 문장 일부만 그대로 옮김",
-   "url": "https://en.wikipedia.org/wiki/Decimal_time",
-   "인용": [
-    "The National Convention issued a decree on 5 October 1793, to which the underlined words were added on 24 November 1793",
-    "The day, from midnight to midnight, is divided into ten parts or hours, each part into ten others, so on until",
-    "The hundredth part of the hour is called decimal minute; the hundredth part of the minute is called decimal second.",
-    "midnight was called dix heures",
-    "noon was called cinq heures",
-    "faces showing both standard time with numbers 1–24 and decimal time with numbers 1–10",
-    "mandatory use was suspended 7 April 1795",
-    "the law of 18 Germinal An III (April 7, 1795) establishing the metric system",
-    "rather than including metric units for time, repealed the mandatory use of decimal time",
-    "Decimal time was part of a larger attempt at decimalisation in revolutionary France",
-    "The expense of changing the clocks would be enormous;",
-    "the old uses would be maintained by the immense force of habit;",
-    "decimal time never caught on",
-    "Each month is divided into three equal parts, of ten days each, which are called décades",
-    "it was not used for public records until the beginning of the Republican year III, 22 September 1794,"
-   ]
+  "번호": 39,
+  "갈래": "세앞",
+  "유형": "텍스트 이해·적용",
+  "닻": "2025-SJ5-39",
+  "배점": 2.5,
+  "등급": "중",
+  "소재": "프랑스 혁명기의 십진 시간(세트 앞)",
+  "분야": "인문",
+  "틀": "세트 일치",
+  "발문": "윗글을 근거로 판단할 때, <보기>에서 옳은 것만을 모두 고르면?",
+  "세트지문": "[상자]\n  프랑스 혁명기의 개혁가들은 지역마다 제각각이던 도량형을 십진법에 따라 하나로 통일하려 하였고, 시간도 그 대상이 되었다. 1793년 국민공회는 새 달력인 공화력을 채택하였다. 공화력은 1792년 9월 22일을 원년의 첫날로 삼아 해를 새로 세었고, 한 달을 열흘씩 세 부분으로 나누어 이 열흘을 ‘데카드’라 불렀다. 데카드의 마지막 날인 열 번째 날은 ‘데카디’라 하였다.\n  국민공회는 하루를 나누는 방식도 새로 정하였다. 자정에서 다음 자정까지의 하루를 10시간으로 나누고, 1시간을 100분, 1분을 100초로 나누는 십진 시간이다. 하루는 자정에서 시작하였고, 자정은 ‘10시’, 정오는 ‘5시’라 불렀다. 하루를 24시간, 1시간을 60분, 1분을 60초로 나누는 보통 시간으로 따지면 십진 시간의 1시간은 144분에 해당한다.\n  십진 시간을 쓰려면 새 시계가 필요하였다. 한동안 십진 시간을 나타내는 시계가 만들어졌는데, 어떤 시계는 문자판에 보통 시간을 나타내는 1부터 24까지의 숫자와 십진 시간을 나타내는 1부터 10까지의 숫자를 함께 새겼다. 그러나 시계를 바꾸는 데 드는 비용이 막대하고, 사람들이 습관의 힘으로 옛 방식을 계속 쓸 것이라는 지적이 나왔다. 실제로 십진 시간은 끝내 자리 잡지 못하였고, 오늘날 남아 있는 십진 시계는 드물어 귀한 골동품으로 여겨진다.\n  십진 시간이 공문서에 쓰이기 시작한 것은 공화력 3년의 첫날인 1794년 9월 22일부터였다. 그리고 1795년 4월, 미터법을 정한 법률은 시간의 단위를 미터법에 넣지 않았고, 십진 시간의 의무 사용도 중단하였다. 반면 공화력은 그 뒤로도 쓰이다가, 나폴레옹이 황제가 된 뒤인 1806년 1월 1일에 폐지되고 그레고리력이 다시 공식 달력이 되었다.\n[/상자]",
+  "지문": "",
+  "보기": "ㄱ.  십진 시간의 1초는 보통 시간의 1초보다 길다.\nㄴ.  미터법을 정한 법률에 따라 십진 시간의 단위가 미터법의 단위로 편입되었다.\nㄷ.  십진 시간의 의무 사용이 중단된 때에 공화력은 아직 폐지되지 않은 상태였다.\nㄹ.  십진 시간의 1분은 보통 시간의 1분보다 길다.",
+  "선지 머리": null,
+  "선지": "① ㄱ, ㄴ\n② ㄱ, ㄹ\n③ ㄷ, ㄹ\n④ ㄱ, ㄴ, ㄷ\n⑤ ㄴ, ㄷ, ㄹ",
+  "정답": "③",
+  "보기진위": {
+    "ㄱ": false,
+    "ㄴ": false,
+    "ㄷ": true,
+    "ㄹ": true
   },
-  {
-   "자료": "World History Encyclopedia, 'French Republican Calendar' — 공화력 채택(1793)ㆍ폐지(1806)와 십진 시간(1시간 ＝ 보통 144분, 1795년 4월 폐지, 십진 시계)",
-   "url": "https://www.worldhistory.org/French_Republican_Calendar/0/",
-   "인용": [
-    "the Republican calendar went into effect on 24 October 1793, which became 3 Brumaire Year II.",
-    "An hour was made up of 100 decimal minutes, which were in turn divided into 100 decimal seconds.",
-    "A decimal hour was therefore equal to 144 conventional minutes",
-    "Briefly, clocks were manufactured to display decimal time.",
-    "The use of decimal time was officially done away with in April 1795, long before the rest of the calendar was abolished.",
-    "The rarity of these decimal clocks has turned those that have survived into priceless antiques.",
-    "before it was finally abolished on 1 January 1806.",
-    "beginning with 22 September 1792 as the first day of the first year.",
-    "every décadi (tenth and final day of the week) was given a different agricultural tool.",
-    "Napoleon, now reigning as Emperor of the French, had it abolished, officially restoring the Gregorian calendar."
-   ]
+  "모형": "모형/39.py",
+  "해설": {
+    "정오판단": [
+      {
+        "보기": "ㄱ",
+        "판정": "×",
+        "설명": "십진 시간의 1시간은 보통 시간으로 144분이고 100분으로 나뉘므로 십진 1분은 보통 1.44분, 곧 86.4초이다. 십진 1초는 그 100분의 1인 0.864초로 보통 1초보다 짧으므로 적절하지 않다.",
+        "근거위치": "2문단"
+      },
+      {
+        "보기": "ㄴ",
+        "판정": "×",
+        "설명": "1795년의 법률은 시간의 단위를 미터법에 넣는 대신 십진 시간의 의무 사용을 중단하였으므로 적절하지 않다.",
+        "근거위치": "4문단"
+      },
+      {
+        "보기": "ㄷ",
+        "판정": "○",
+        "설명": "십진 시간의 의무 사용은 1795년 4월에 중단되었고, 공화력은 그 뒤로도 쓰이다가 1806년 1월 1일에 폐지되었으므로 적절하다.",
+        "근거위치": "4문단"
+      },
+      {
+        "보기": "ㄹ",
+        "판정": "○",
+        "설명": "십진 1분은 144분의 100분의 1인 보통 1.44분이므로 보통 1분보다 길다. 따라서 적절하다.",
+        "근거위치": "2문단"
+      }
+    ],
+    "풀이": [
+      "십진 시간은 하루를 보통 시간보다 적은 수(10시간)로 나누므로 1시간이 보통 1시간보다 길다. 그러나 1시간을 100분, 1분을 100초로 더 잘게 나누므로, 분은 보통 분보다 길고(1.44분) 초는 보통 초보다 짧다(0.864초). 하루 전체를 초로 세면 십진 시간은 10 × 100 × 100 ＝ 100,000초, 보통 시간은 24 × 60 × 60 ＝ 86,400초이므로 십진 1초가 더 짧다는 것을 확인할 수 있다. 적절한 것은 ㄷ, ㄹ이다(③)."
+    ],
+    "빠른길": "ㄴ은 4문단과 어긋나므로 ①, ④, ⑤를 제외한다. 남은 ②와 ③은 ㄱ과 ㄷ의 판정에 따라 달라지며, 하루가 십진 100,000초, 보통 86,400초라는 점에서 ㄱ이 적절하지 않음을 판단할 수 있다."
   },
-  {
-   "자료": "Michael Dudzik, 'The decimalisation of Republican time. The French Revolution which failed (1793–1795)', Acta Polytechnica 64(3), 2024 — 기간(1793～1795) 확인용(초록 첫 문장만 읽음)",
-   "url": "https://ojs.cvut.cz/ojs/index.php/ap/article/view/9680",
-   "인용": [
-    "The decimalisation of Republican time. The French Revolution which failed (1793–1795)"
-   ]
-  }
- ]
+  "걸음": {
+    "닻": 6,
+    "우리": 7
+  },
+  "설계메모": {
+    "출제요소": [
+      "개념 대비 추론: 십진 1분(1.44분)은 길고 십진 1초(0.864초)는 짧다 — 한 쌍의 보기(ㄱㆍㄹ)가 방향이 엇갈림",
+      "까닭과 결과: 미터법 법률이 시간 단위를 넣는 대신 의무 사용을 중단(ㄴ, 방향 뒤집기)",
+      "시점 비교: 십진 시간 중단(1795) 때 공화력은 아직 쓰임(ㄷ, 두 제도의 끝이 다름)"
+    ],
+    "함정": "‘십진 시간 단위는 모두 보통 단위보다 길다’고 일반화하면 ㄱ을 고르게 된다. 공화력과 십진 시간을 한 제도로 보면 ㄷ을 놓친다.",
+    "착상": "같은 십진 시간 안에서 분은 보통 분보다 길고 초는 보통 초보다 짧아지는 엇갈림을 한 쌍의 보기로 묻는다.",
+    "닻과 다른 점": "닻(2025-39)은 24절기의 배치 원리(기ㆍ입ㆍ교ㆍ극)와 농사를 대조한다. 이 문항은 시간 단위의 나눔과 두 제도(공화력ㆍ십진 시간)의 시작과 끝을 대비시키고, 단위 크기를 비교하는 추론 보기를 둔다.",
+    "닻 걸음": "6 — ㄱ(기ㆍ입 위치) 1, ㄴ(교 절기 둘) 2, ㄷ(음력 서술 없음) 1, ㄹ(입춘과 우수, 농번기) 2",
+    "우리 걸음": "7 — ㄱ(1분 환산 → 1초 환산) 2, ㄴ 1, ㄷ(두 연도 비교) 2, ㄹ(144 ÷ 100) 2",
+    "겹침 확인": "언어논리 기출(5급 2017～2026ㆍ7급)ㆍ언어논리 제출 회차ㆍ상황판단 기출통합을 '십진'ㆍ'공화력'으로 grep 한 결과 0건. 설계표의 언어논리 대조에서 앞 소재(철도와 표준시)가 언어논리 심화 07회 22번과 겹쳐 이 소재로 바꾼 것이다. 제출 회차 39(01 협동조합, 03 고속도로 통행료, 04 경매, 05 율관)와 소재가 다르다.",
+    "출처 메모": "사실은 Wikipedia 'Decimal time'과 World History Encyclopedia에서 읽은 것만 썼다. 두 자료 모두 WebFetch가 125자 제한으로 문장 일부만 원문 그대로 옮겼다. Britannica는 차단되어 읽지 못했다. ‘자정에서 시작’은 'from midnight to midnight'과 'midnight was called dix heures'에서, ‘1부터 24까지ㆍ1부터 10까지의 숫자를 함께 새긴 문자판’은 Wikipedia의 'faces showing both …'에서 왔다. 반대 논거(비용ㆍ습관)는 Wikipedia가 인용한 당시 보고의 구절이다."
+  },
+  "조문손질": [],
+  "출처": [
+    {
+      "자료": "Wikipedia, 'Decimal time' — France 절(국민공회 법령, 하루 10시간ㆍ100분ㆍ100초, 자정 10시ㆍ정오 5시, 시계 문자판, 1795년 의무 사용 중단, 반대 논거). WebFetch가 125자 제한으로 문장 일부만 그대로 옮김",
+      "url": "https://en.wikipedia.org/wiki/Decimal_time",
+      "인용": [
+        "The National Convention issued a decree on 5 October 1793, to which the underlined words were added on 24 November 1793",
+        "The day, from midnight to midnight, is divided into ten parts or hours, each part into ten others, so on until",
+        "The hundredth part of the hour is called decimal minute; the hundredth part of the minute is called decimal second.",
+        "midnight was called dix heures",
+        "noon was called cinq heures",
+        "faces showing both standard time with numbers 1–24 and decimal time with numbers 1–10",
+        "mandatory use was suspended 7 April 1795",
+        "the law of 18 Germinal An III (April 7, 1795) establishing the metric system",
+        "rather than including metric units for time, repealed the mandatory use of decimal time",
+        "Decimal time was part of a larger attempt at decimalisation in revolutionary France",
+        "The expense of changing the clocks would be enormous;",
+        "the old uses would be maintained by the immense force of habit;",
+        "decimal time never caught on",
+        "Each month is divided into three equal parts, of ten days each, which are called décades",
+        "it was not used for public records until the beginning of the Republican year III, 22 September 1794,"
+      ]
+    },
+    {
+      "자료": "World History Encyclopedia, 'French Republican Calendar' — 공화력 채택(1793)ㆍ폐지(1806)와 십진 시간(1시간 ＝ 보통 144분, 1795년 4월 폐지, 십진 시계)",
+      "url": "https://www.worldhistory.org/French_Republican_Calendar/0/",
+      "인용": [
+        "the Republican calendar went into effect on 24 October 1793, which became 3 Brumaire Year II.",
+        "An hour was made up of 100 decimal minutes, which were in turn divided into 100 decimal seconds.",
+        "A decimal hour was therefore equal to 144 conventional minutes",
+        "Briefly, clocks were manufactured to display decimal time.",
+        "The use of decimal time was officially done away with in April 1795, long before the rest of the calendar was abolished.",
+        "The rarity of these decimal clocks has turned those that have survived into priceless antiques.",
+        "before it was finally abolished on 1 January 1806.",
+        "beginning with 22 September 1792 as the first day of the first year.",
+        "every décadi (tenth and final day of the week) was given a different agricultural tool.",
+        "Napoleon, now reigning as Emperor of the French, had it abolished, officially restoring the Gregorian calendar."
+      ]
+    },
+    {
+      "자료": "Michael Dudzik, 'The decimalisation of Republican time. The French Revolution which failed (1793–1795)', Acta Polytechnica 64(3), 2024 — 기간(1793～1795) 확인용(초록 첫 문장만 읽음)",
+      "url": "https://ojs.cvut.cz/ojs/index.php/ap/article/view/9680",
+      "인용": [
+        "The decimalisation of Republican time. The French Revolution which failed (1793–1795)"
+      ]
+    }
+  ]
 }
